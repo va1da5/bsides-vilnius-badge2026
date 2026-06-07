@@ -1,0 +1,26 @@
+**/.DS_Store
+build
+
+# code provided by STM32CubeMX
+.mxproject
+cmake
+Middlewares
+Drivers
+STM32H563xx_FLASH.ld
+STM32H563xx_RAM.ld
+startup_stm32h563xx.s
+
+# STM32CubeIDE (Eclipse) is not used
+.cproject
+.project
+.settings
+
+# VS Code + stm32-vscode-extension, files that will be created automagically
+.vscode/*
+!.vscode/launch.json
+.clangd
+CMakePresets.json
+
+# Optional setup code
+Core/Inc/sao_setup.h
+Core/Src/sao_setup.c

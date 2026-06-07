@@ -1,0 +1,21 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Flash STM32 (CuberProgrammer)",
+            "command": "${command:st-stm32-ide-debug-launch.get-programmer-path}/STM32_Programmer_CLI",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}",
+            },
+            "args": [
+                "-c", "port=SWD",
+                "-d", "${workspaceFolder}/build/Debug/BSV2026.elf",
+                "-v",
+                "-rst"
+            ],
+            "group": "build",
+            "dependsOn": "CMake: build"
+        },
+    ]
+}
