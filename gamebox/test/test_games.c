@@ -11,9 +11,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static int max(int a, int b) { return a > b ? a : b; }
 int hspi3;
 uint32_t pixels_sent;
 void test_bunny(void); // in test_bunny.c
+void test_room(void);  // in test_room.c
 static uint16_t panel[LCD_H][LCD_W];
 static int dc, reg, left, right, top, bottom, x, y;
 
@@ -74,7 +76,19 @@ uint8_t badge_frame(void) {
   ms += 20;
   return ms >= menu_at ? BTN_MENU : pressed_now | (badge_buttons() & ~before);
 }
-void badge_leds(led_rgb_t leds[LED_COUNT]) { (void)leds; }
+int backlight = 100, led_peak, led_jump; // the brightest LED value and the biggest change so far
+uint8_t badge_idle(uint32_t delay) {
+  ms += delay;
+  return ms >= menu_at ? BTN_MENU : pressed_now;
+}
+void badge_backlight(int percent) { backlight = percent; }
+void badge_leds(led_rgb_t leds[LED_COUNT]) {
+  static int before;
+  int now = leds[0].r;
+  led_peak = max(led_peak, max(now, max(leds[0].g, leds[0].b)));
+  led_jump = max(led_jump, abs(now - before));
+  before = now;
+}
 const imu_view_t *badge_imu(void) { static imu_view_t v; return &v; }
 bool badge_tilt(float *r, float *d) { *r = 0; *d = ms < flat_from ? 0.8f : 0; return true; }
 
@@ -372,6 +386,7 @@ int main(void) {
   test_relevel();
   test_scenes();
   test_bunny();
+  test_room();
   test_shaking();
   test_mazes();
   puts("all tests OK");

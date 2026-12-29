@@ -1,6 +1,7 @@
 // Everything that touches the hardware: start-up, buttons, LEDs, IMU, frame timing.
 // Pins, clocks, SPI and DMA setup come from the badge's own Core/ sources.
 #include "badge.h"
+#include "environ.h"
 #include "gpdma.h"
 #include "gpio.h"
 #include "icache.h"
@@ -32,6 +33,7 @@ void badge_init(void) {
   MX_SPI1_Init();
   MX_SPI2_Init();
   MX_SPI3_Init();
+  MX_I2C2_Init();
   lcd_init();
   imu_probe();
   newly_pressed = 0; // the pins read as pressed until MX_GPIO_Init has run
@@ -51,9 +53,29 @@ uint8_t badge_buttons(void) {
 uint8_t badge_frame(void) {
   static uint32_t last;
   lcd_flush();
-  while (HAL_GetTick() - last < FRAME_MS) {}
+  while (HAL_GetTick() - last < FRAME_MS) __WFI(); // sleeps until the next SysTick, at most 1 ms
   last = HAL_GetTick();
   return __atomic_exchange_n(&newly_pressed, 0, __ATOMIC_RELAXED);
+}
+
+uint8_t badge_idle(uint32_t delay) {
+  uint32_t start = HAL_GetTick();
+  while (HAL_GetTick() - start < delay && !__atomic_load_n(&newly_pressed, __ATOMIC_RELAXED)) __WFI();
+  return __atomic_exchange_n(&newly_pressed, 0, __ATOMIC_RELAXED);
+}
+
+// The backlight pin doubles as TIM3 channel 1. At 100 it is a plain output again, as the games and halt_blinking expect.
+void badge_backlight(int percent) {
+  GPIO_InitTypeDef pin = {.Pin = LCD_BLK_Pin, .Mode = percent < 100 ? GPIO_MODE_AF_PP : GPIO_MODE_OUTPUT_PP, .Alternate = GPIO_AF2_TIM3};
+  __HAL_RCC_TIM3_CLK_ENABLE();
+  TIM3->PSC = SystemCoreClock / 100000 - 1; // 100 steps at 1 kHz
+  TIM3->ARR = 99;
+  TIM3->CCR1 = percent;
+  TIM3->CCMR1 = TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1M_1; // PWM mode 1
+  TIM3->CCER = TIM_CCER_CC1E;
+  TIM3->EGR = TIM_EGR_UG;
+  TIM3->CR1 = percent < 100 ? TIM_CR1_CEN : 0;
+  HAL_GPIO_Init(LCD_BLK_GPIO_Port, &pin);
 }
 
 void badge_leds(led_rgb_t leds[LED_COUNT]) { show_led(leds); }
@@ -106,6 +128,17 @@ bool badge_tilt(float *right, float *down) {
   return true;
 }
 
+bool badge_air(int *temperature, int *humidity) {
+  float t, h;
+  if (GXHT30_Read_Data(&t, &h) != HAL_OK) {
+    MX_I2C2_Init(); // frees a stuck controller for the next try
+    return false;
+  }
+  *temperature = lroundf(t * 10);
+  *humidity = lroundf(h * 10);
+  return true;
+}
+
 // Far behind the firmware, so `make flash` leaves it alone.
 #define SAVE_ADDRESS (FLASH_BASE + 0x1FE000)
 
@@ -137,6 +170,7 @@ void NMI_Handler(void) { HAL_FLASHEx_ECCD_IRQHandler(); }
 // Halts, blinking the backlight so a failure is visible even without the LCD.
 static void halt_blinking(int delay) {
   __disable_irq();
+  badge_backlight(100);
   while (1) {
     HAL_GPIO_TogglePin(LCD_BLK_GPIO_Port, LCD_BLK_Pin);
     for (volatile int i = 0; i < delay; i++) {}

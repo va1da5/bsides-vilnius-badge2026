@@ -20,8 +20,11 @@ void badge_init(void);
 uint32_t badge_ms(void);
 uint8_t badge_buttons(void); // held right now
 uint8_t badge_frame(void);   // shows the frame, waits for the next one, returns newly pressed buttons
+uint8_t badge_idle(uint32_t delay); // sleeps `delay` ms or until a button is pressed; returns newly pressed buttons
+void badge_backlight(int percent);
 void badge_leds(led_rgb_t leds[LED_COUNT]); // 0..6 = left side top to bottom, 7..13 = right side bottom to top
 bool badge_tilt(float *right, float *down); // in g, towards the screen's right and bottom edges
+bool badge_air(int *temperature, int *humidity); // in 0.1 C and 0.1 %; blocks for about 20 ms
 const imu_view_t *badge_imu(void);
 bool gravity_ok(const int acc[3]);
 

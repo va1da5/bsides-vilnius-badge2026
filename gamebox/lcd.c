@@ -118,6 +118,28 @@ void lcd_text_big(int x, int y, int scale, uint16_t color, const char *s) {
   }
 }
 
+static int dot(const uint8_t *glyph, int c, int r) {
+  return c >= 0 && c < 8 && r >= 0 && r < 16 && glyph[r] & 0x80 >> c;
+}
+
+void lcd_text_smooth(int x, int y, int scale, uint16_t color, const char *s) {
+  for (; *s; s++, x += 9 * scale) {
+    const uint8_t *glyph = font[*s >= 32 && *s <= 126 ? *s - 32 : '?' - 32];
+    for (int j = 0; j < 16 * scale; j++)
+      for (int i = 0; i < 8 * scale; i++) {
+        // Blend the four nearest font dots, then sharpen the edge to about a pixel.
+        float u = (i + 0.5f) / scale + 0.5f, v = (j + 0.5f) / scale + 0.5f;
+        int c = u, r = v;
+        u -= c, v -= r;
+        float ink = (dot(glyph, c - 1, r - 1) * (1 - u) + dot(glyph, c, r - 1) * u) * (1 - v) +
+                    (dot(glyph, c - 1, r) * (1 - u) + dot(glyph, c, r) * u) * v;
+        int cover = ((ink - 0.5f) * scale + 0.5f) * 32;
+        int px = x + i, py = y + j;
+        if (cover > 0 && px >= 0 && px < LCD_W && py >= 0 && py < LCD_H) fb[py][px] = mix(fb[py][px], color, cover < 32 ? cover : 32);
+      }
+  }
+}
+
 void lcd_text(int x, int y, uint16_t fg, uint16_t bg, const char *s) {
   lcd_fill(x, y, 9 * strlen(s), 16, bg);
   lcd_text_big(x, y, 1, fg, s);

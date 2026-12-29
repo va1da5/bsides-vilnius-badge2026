@@ -121,6 +121,18 @@ static void bunny_icon(int x, int y) {
   lcd_fill(x + 21, y + 28, 4, 3, RGB(255, 140, 170));
 }
 
+static void room_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
+  for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
+  lcd_disc(x + 33, y + 28, 7, RGB(255, 236, 210));
+  lcd_disc(x + 33, y + 28, 4, RGB(74, 46, 48));
+  lcd_fill(x + 8, y + 19, 24, 20, RGB(255, 236, 210));
+  lcd_fill(x + 10, y + 19, 20, 3, RGB(170, 90, 40));
+  lcd_disc(x + 17, y + 28, 3, RGB(224, 70, 80));
+  lcd_disc(x + 22, y + 28, 3, RGB(224, 70, 80));
+  for (int i = 0; i < 6; i++) lcd_fill(x + 14 + i, y + 30 + i, 12 - 2 * i, 1, RGB(224, 70, 80));
+}
+
 static void test_icon(int x, int y) {
   static const uint8_t hues[] = {0, 43, 85, 128, 170};
   for (int i = 0; i < 5; i++) lcd_fill(x + i * 9, y + 4 + i * 3, 8, 38 - i * 3, hue(hues[i], 220, 255));
@@ -133,6 +145,7 @@ static const struct {
 } games[] = {
   {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
+  {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };
 #define GAME_COUNT ((int)(sizeof games / sizeof *games))

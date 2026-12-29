@@ -4,6 +4,7 @@
 // Each one runs until the player leaves it with the MENU button.
 void maze_run(void);
 void bunny_run(void);
+void room_run(void);
 void selftest_run(void);
 
 // Numbers that survive power off.

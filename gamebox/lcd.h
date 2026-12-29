@@ -18,6 +18,7 @@ void lcd_fill(int x, int y, int w, int h, uint16_t color);
 void lcd_disc(int cx, int cy, int r, uint16_t color);
 void lcd_text(int x, int y, uint16_t fg, uint16_t bg, const char *s);           // 9x16 px per character
 void lcd_text_big(int x, int y, int scale, uint16_t color, const char *s);      // transparent background
+void lcd_text_smooth(int x, int y, int scale, uint16_t color, const char *s);   // the same with rounded edges, slower
 
 uint16_t mix(uint16_t a, uint16_t b, int t);       // t = 0 gives a, 32 gives b
 void hsv(uint8_t h, int s, int v, uint8_t rgb[3]); // all 0..255
