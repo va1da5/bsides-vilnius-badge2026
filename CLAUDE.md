@@ -3,14 +3,14 @@
 Goal: turn the badge into a small Game Boy style console: welcome animation, menu, several games.
 Done and confirmed on the real badge (2026-12-29): the hardware self test (LCD, LEDs, buttons, IMU).
 Splash, menu and the first game, Tilt Maze, run on the badge too.
-Bunny Run (second game, `bunny.c`, with railways, lily pads, foxes, carrots, ice, swamp, geysers, drawbridge, tractor, crocodile, police, night and wind), the scrolling menu, button reading in SysTick, saving the best score, maze ghosts, rotating rings and turnstiles and Cosy Room (`room.c`, temperature and humidity) are written and tested on the PC, **not yet confirmed on the badge**.
+Bunny Run (second game, `bunny.c`, with railways, lily pads, foxes, carrots, ice, swamp, geysers, drawbridge, tractor, crocodile, police, night and wind), the scrolling menu, button reading in SysTick, saving the best score, maze ghosts, rotating rings, turnstiles, Blackjack (`blackjack.c`) and Cosy Room (`room.c`, temperature and humidity) are written and tested on the PC, **not yet confirmed on the badge**.
 
 ## Layout
 
 - `./`: badge repo fork (git, one upstream commit). The stock app needs CubeMX-generated
   ThreadX/USBX/LVGL code that is not in the repo, so it does not build as is.
 - `./gamebox/` (was `selftest/`): our bare-metal firmware. Reuses pin, clock, SPI, DMA, LED and IMU
-  code from `./Core`. `main.c` = splash and menu, `maze.c` = Tilt Maze, `bunny.c` = Bunny Run, `room.c` = Cosy Room, `save.c` = best score and maze level in flash, `selftest.c` + `ui.c` = self test,
+  code from `./Core`. `main.c` = splash and menu, `maze.c` = Tilt Maze, `bunny.c` = Bunny Run, `blackjack.c` = Blackjack, `room.c` = Cosy Room, `save.c` = best score and maze level in flash, `selftest.c` + `ui.c` = self test,
   `lcd.c` = framebuffer and drawing, `badge.c` = all hardware access, `shim/tx_api.h` = ThreadX stand-in,
   `test/` = fake display, IMU and buttons that run the real code on the PC and write `build/*.ppm` screenshots.
 - `./gamebox/stock-backup.bin`: full 2 MB dump of the stock firmware, the only way back to it.
@@ -63,6 +63,10 @@ STM32H563RIT6: Cortex-M33 with FPU, 2 MB flash, 640 KB RAM. The code runs it at 
 - `%f` prints nothing in the firmware (newlib-nano) but works in the PC test: print tenths with integers.
 - The backlight uses the most power (about 80 mA by the schematic). `badge_backlight()` dims it with TIM3 PWM and `badge_idle()` sleeps (WFI) for slow
   screens; Cosy Room uses both. `badge_frame()` sleeps between frames too. None of this is confirmed or measured on the badge yet.
+- newlib-nano's `memcpy` copies single bytes, and GCC turns plain copy loops into it. `lcd_restore()` avoids both; do the same for big copies made every frame.
+- Blackjack is a port of `/media/vaidas/storage/development/javascript/bsides2026-badge-games-sandbox/src/games/blackjack`, whose `DESIGN.md` has the rules,
+  timings and decisions. It redraws `fb` fully each frame: about 1.0 million instructions, 1.4 at worst (counted in QEMU, not timed on the badge).
+  It saves 1 to 4 records per round, so it fills the save sector far sooner than the other games.
 - IMU interrupts are unused. The schematic puts INT1 on PA1, but `main.h` says PA0: check before relying on taps.
 - `./Core/Src/main.c` has CRLF line endings, and `NOTICE_ME` in it is a conference CTF challenge.
 - `Drivers/` and `build/` are gitignored; `make` re-downloads the latest ST HAL (built with 1.7.0).
@@ -80,6 +84,6 @@ STM32H563RIT6: Cortex-M33 with FPU, 2 MB flash, 640 KB RAM. The code runs it at 
   Everything on a timer (geyser, bridge, bales, wind) is computed from `now`. In a row, `open` = columns to stand on,
   `holes` = fence holes or geyser vents. Colours go through `shade()` (haze and night); use `light()` for things that glow.
 - Bunny Run redraws `fb` fully each frame, but about 11% of the screen is sent while standing and 53% while scrolling (PC measurement).
-- The reached maze level and Bunny Run's best score survive power off: `save.c` appends records to the last
+- The reached maze level, Bunny Run's best score and Blackjack's chips and record survive power off: `save.c` appends records to the last
   flash sector (0x081FE000, empty in the stock dump), which `make flash` does not touch. `NMI_Handler` in `badge.c` must stay:
   reading a half-written record raises an ECC NMI, and without it the badge would hang at every such read.

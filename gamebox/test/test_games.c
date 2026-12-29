@@ -15,6 +15,7 @@ static int max(int a, int b) { return a > b ? a : b; }
 int hspi3;
 uint32_t pixels_sent;
 void test_bunny(void); // in test_bunny.c
+void test_blackjack(void); // in test_blackjack.c
 void test_room(void);  // in test_room.c
 static uint16_t panel[LCD_H][LCD_W];
 static int dc, reg, left, right, top, bottom, x, y;
@@ -61,6 +62,7 @@ void save(const char *path) {
 // --- Fake badge ---
 uint32_t ms;
 uint8_t pressed_now;
+uint8_t (*pilot)(void); // when set, decides which buttons are pressed in each frame
 static uint8_t held_now;
 static uint32_t flat_from;
 uint32_t menu_at = UINT32_MAX;
@@ -74,6 +76,7 @@ uint8_t badge_frame(void) {
   lcd_flush();
   uint8_t before = badge_buttons();
   ms += 20;
+  if (pilot) return pilot();
   return ms >= menu_at ? BTN_MENU : pressed_now | (badge_buttons() & ~before);
 }
 int backlight = 100, led_peak, led_jump; // the brightest LED value and the biggest change so far
@@ -352,6 +355,16 @@ static void test_scenes(void) {
   held_now = BTN_MENU;
   selftest_run(); // holding MENU leaves the self test
   held_now = 0;
+  for (int i = 0; i < 2000; i++) { // restoring copies exactly the pixels asked for
+    static uint16_t want[LCD_H][LCD_W];
+    int x = rnd(400) - 40, y = rnd(300) - 30, w = rnd(60) - 5, h = rnd(20);
+    for (int p = 0; p < LCD_W * LCD_H; p++) (&bg[0][0])[p] = ~(want[p / LCD_W][p % LCD_W] = (&fb[0][0])[p]);
+    for (int r = y; r < y + h; r++)
+      for (int c = x; c < x + w; c++)
+        if (r >= 0 && r < LCD_H && c >= 0 && c < LCD_W) want[r][c] = bg[r][c];
+    lcd_restore(x, y, w, h);
+    assert(!memcmp(want, fb, sizeof fb));
+  }
   lcd_flush();
   assert(!memcmp(panel, fb, sizeof fb)); // tile updates must add up to the full picture
 }
@@ -386,6 +399,7 @@ int main(void) {
   test_relevel();
   test_scenes();
   test_bunny();
+  test_blackjack();
   test_room();
   test_shaking();
   test_mazes();

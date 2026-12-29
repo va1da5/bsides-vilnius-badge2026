@@ -1,6 +1,6 @@
 # Badge game box
 
-Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run,
+Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
 Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
     sudo dnf install arm-none-eabi-gcc-cs arm-none-eabi-newlib dfu-util   # Fedora
@@ -38,6 +38,10 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   erupt; a drawbridge blinks before it rises; some logs are crocodiles (stay off the jaws); tractors drop hay bales; police cars
   race down empty-looking lanes; gusts of wind push you one column; and every 100 rows night falls for 40 rows.
   The best score survives power off and `make flash`; restoring the stock firmware erases it.
+- **Blackjack**: against a masked jester. While betting, UP and DOWN change the bet (hold to repeat), LEFT goes all in (up to 200) and RIGHT deals.
+  Then LEFT stands, RIGHT hits and UP doubles: twice the bet, one more card. The dealer stands on every 17, a win pays 1:1, blackjack 3:2.
+  Any arrow speeds up the animations. Chips and the record survive power off; leaving or switching off during a round loses the bet.
+  If you run out of chips, the jester laughs and gives you 100.
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow

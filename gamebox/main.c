@@ -121,6 +121,19 @@ static void bunny_icon(int x, int y) {
   lcd_fill(x + 21, y + 28, 4, 3, RGB(255, 140, 170));
 }
 
+static void blackjack_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(24, 112, 64));
+  lcd_fill(x + 5, y + 4, 22, 32, RGB(208, 32, 56));
+  lcd_fill(x + 7, y + 6, 18, 28, RGB(248, 200, 72));
+  lcd_fill(x + 17, y + 9, 24, 33, RGB(20, 10, 24));
+  lcd_fill(x + 18, y + 10, 22, 31, RGB(248, 240, 216));
+  for (int i = 0; i < 8; i++) lcd_fill(x + 28 - i, y + 14 + i, 2 * i + 2, 1, RGB(20, 10, 24)); // ace of spades
+  lcd_disc(x + 25, y + 24, 4, RGB(20, 10, 24));
+  lcd_disc(x + 32, y + 24, 4, RGB(20, 10, 24));
+  lcd_fill(x + 28, y + 24, 2, 11, RGB(20, 10, 24));
+  lcd_fill(x + 26, y + 34, 6, 2, RGB(20, 10, 24));
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -145,6 +158,7 @@ static const struct {
 } games[] = {
   {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
+  {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
   {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };

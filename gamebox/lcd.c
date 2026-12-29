@@ -9,7 +9,7 @@
 
 typedef uint32_t __attribute__((may_alias)) word_t;
 uint16_t fb[LCD_H][LCD_W] __attribute__((aligned(4)));
-uint16_t bg[LCD_H][LCD_W];
+uint16_t bg[LCD_H][LCD_W] __attribute__((aligned(4)));
 static uint16_t shown[LCD_H][LCD_W] __attribute__((aligned(4))); // what the panel displays now
 
 static void send(GPIO_PinState dc, const uint8_t *data, uint16_t len) {
@@ -31,6 +31,7 @@ static void window(int x, int y, int w, int h) {
 static bool tile_changed(int x, int y) {
   for (int r = y; r < y + TILE_H; r++) {
     const word_t *a = (const word_t *)&fb[r][x], *b = (const word_t *)&shown[r][x];
+#pragma GCC unroll 8 // every tile is compared in every frame
     for (int i = 0; i < TILE_W / 2; i++)
       if (a[i] != b[i]) return true;
   }
@@ -95,12 +96,18 @@ void lcd_fill(int x, int y, int w, int h, uint16_t color) {
     for (int i = x; i < x2; i++) fb[y][i] = color;
 }
 
+// GCC would turn a plain loop into calls to memcpy, which in newlib-nano copies single bytes (13 ms for the whole screen).
+// A memcpy of 32 bytes is compiled into a few word copies instead.
+__attribute__((optimize("no-tree-loop-distribute-patterns")))
 void lcd_restore(int x, int y, int w, int h) {
   int x2 = x + w > LCD_W ? LCD_W : x + w, y2 = y + h > LCD_H ? LCD_H : y + h;
   if (x < 0) x = 0;
   if (y < 0) y = 0;
-  for (; y < y2; y++)
-    for (int i = x; i < x2; i++) fb[y][i] = bg[y][i];
+  for (; y < y2; y++) {
+    int i = x;
+    for (; i + 16 <= x2; i += 16) memcpy(&fb[y][i], &bg[y][i], 32);
+    for (; i < x2; i++) fb[y][i] = bg[y][i];
+  }
 }
 
 void lcd_disc(int cx, int cy, int r, uint16_t color) {

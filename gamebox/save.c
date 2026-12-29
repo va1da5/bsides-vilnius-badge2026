@@ -3,7 +3,9 @@
 #include "badge.h"
 #include "games.h"
 
-static const uint32_t magic[SAVE_COUNT] = {[SAVE_BUNNY] = 0x594E5542, [SAVE_MAZE] = 0x455A414D}; // "BUNY", "MAZE"
+static const uint32_t magic[SAVE_COUNT] = { // "BUNY", "MAZE", "CHIP", "CTOP"
+  [SAVE_BUNNY] = 0x594E5542, [SAVE_MAZE] = 0x455A414D, [SAVE_CHIPS] = 0x50494843, [SAVE_CHIPS_BEST] = 0x504F5443,
+};
 
 int save_load(save_t what) {
   const uint32_t *w = badge_flash();
