@@ -7,9 +7,9 @@ HAL := Drivers/hal
 DEV := Drivers/device
 CMSIS := Drivers/core/CMSIS/Core/Include
 
-SRC := main.c badge.c lcd.c maze.c selftest.c ui.c \
+SRC := main.c badge.c lcd.c maze.c bunny.c save.c selftest.c ui.c \
   $(addprefix ../Core/Src/,gpio.c gpdma.c icache.c spi.c imu.c led.c stm32h5xx_hal_msp.c system_stm32h5xx.c) \
-  $(addprefix $(HAL)/Src/stm32h5xx_hal,.c _cortex.c _dma.c _dma_ex.c _gpio.c _icache.c _pwr.c _pwr_ex.c _rcc.c _rcc_ex.c _spi.c _spi_ex.c)
+  $(addprefix $(HAL)/Src/stm32h5xx_hal,.c _cortex.c _dma.c _dma_ex.c _flash.c _flash_ex.c _gpio.c _icache.c _pwr.c _pwr_ex.c _rcc.c _rcc_ex.c _spi.c _spi_ex.c)
 ASM := $(DEV)/Source/Templates/gcc/startup_stm32h563xx.s
 LD := $(DEV)/Source/Templates/gcc/linker/STM32H563xx_FLASH.ld
 OBJ := $(addprefix build/,$(notdir $(SRC:.c=.o) $(ASM:.s=.o)))
@@ -46,7 +46,7 @@ $(CMSIS):
 	git clone --depth 1 https://github.com/STMicroelectronics/cmsis-core Drivers/core
 
 check: | build
-	cc -std=gnu11 -O2 -Wall -Wextra -g -Itest -I../Core/Inc test/test_games.c selftest.c lcd.c ui.c -o build/test_games -lm
+	cc -std=gnu11 -O2 -Wall -Wextra -g -Itest -I../Core/Inc test/test_games.c test/test_bunny.c save.c selftest.c lcd.c ui.c -o build/test_games -lm
 	build/test_games
 
 # Refuses to overwrite an existing backup.

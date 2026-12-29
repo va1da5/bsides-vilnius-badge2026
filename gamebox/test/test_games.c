@@ -12,6 +12,8 @@
 #include <stdlib.h>
 
 int hspi3;
+uint32_t pixels_sent;
+void test_bunny(void); // in test_bunny.c
 static uint16_t panel[LCD_H][LCD_W];
 static int dc, reg, left, right, top, bottom, x, y;
 
@@ -33,6 +35,7 @@ int HAL_SPI_Transmit(int *spi, const uint8_t *d, uint16_t len, uint32_t timeout)
     top = d[0] << 8 | d[1]; bottom = d[2] << 8 | d[3];
     assert(top <= bottom && bottom < LCD_H);
   } else if (reg == 0x2C || reg == 0x3C) {
+    pixels_sent += len / 2;
     for (int i = 0; i < len; i += 2) {
       assert(y <= bottom); // more pixels than the window holds
       panel[y][x] = d[i] << 8 | d[i + 1];
@@ -42,7 +45,7 @@ int HAL_SPI_Transmit(int *spi, const uint8_t *d, uint16_t len, uint32_t timeout)
   return HAL_OK;
 }
 
-static void save(const char *path) {
+void save(const char *path) {
   FILE *f = fopen(path, "wb");
   assert(f);
   fprintf(f, "P6 %d %d 255\n", LCD_W, LCD_H);
@@ -54,15 +57,23 @@ static void save(const char *path) {
 }
 
 // --- Fake badge ---
-static uint32_t ms;
-static uint8_t pressed_now, held_now;
-static uint32_t flat_from, menu_at = UINT32_MAX;
+uint32_t ms;
+uint8_t pressed_now;
+static uint8_t held_now;
+static uint32_t flat_from;
+uint32_t menu_at = UINT32_MAX;
 static uint16_t dist[LCD_H][LCD_W]; // steps to the goal for the ball's centre, 0 = blocked
 
 void badge_init(void) {}
 uint32_t badge_ms(void) { return ms; }
-uint8_t badge_buttons(void) { return held_now; }
-uint8_t badge_frame(void) { lcd_flush(); ms += 20; return ms >= menu_at ? BTN_MENU : pressed_now; }
+static uint32_t up_from, up_to; // UP is held between these times
+uint8_t badge_buttons(void) { return held_now | (ms >= up_from && ms < up_to ? BTN_UP : 0); }
+uint8_t badge_frame(void) {
+  lcd_flush();
+  uint8_t before = badge_buttons();
+  ms += 20;
+  return ms >= menu_at ? BTN_MENU : pressed_now | (badge_buttons() & ~before);
+}
 void badge_leds(led_rgb_t leds[LED_COUNT]) { (void)leds; }
 const imu_view_t *badge_imu(void) { static imu_view_t v; return &v; }
 bool badge_tilt(float *r, float *d) { *r = 0; *d = ms < flat_from ? 0.8f : 0; return true; }
@@ -256,6 +267,22 @@ static void test_flat_is_level(void) {
   assert(fabsf(bx - start_x) < 1 && fabsf(by - start_y) < 1);
 }
 
+// Touching an arrow while tilted must not change what counts as level; holding it for a second must.
+static void test_relevel(void) {
+  for (int hold = 0; hold < 2; hold++) {
+    uint32_t start = ms + LCD_W / 8 * 20 + 300;
+    flat_from = start + 1500;
+    up_from = start;
+    up_to = start + (hold ? 1200 : 200);
+    menu_at = start + 1800;
+    maze_run();
+    menu_at = UINT32_MAX;
+    printf("arrow %s while tilted: level is now %.2f g off flat\n", hold ? "held" : "tapped", zero_y);
+    assert(hold ? zero_y > 0.5f : zero_y == 0);
+  }
+  up_from = up_to = 0;
+}
+
 static void test_scenes(void) {
   for (int t = 0; t < 5000; t += 20) {
     splash_draw(t);
@@ -263,9 +290,13 @@ static void test_scenes(void) {
     if (t == 900) save("build/splash1.ppm");
     if (t == 3000) save("build/splash2.ppm");
   }
-  menu_draw(0, 3000);
-  lcd_flush();
-  save("build/menu.ppm");
+  for (int i = 0; i < GAME_COUNT; i++) {
+    char path[32];
+    menu_draw(i, 3000);
+    lcd_flush();
+    snprintf(path, sizeof path, "build/menu%d.ppm", i);
+    save(path);
+  }
   for (int level = 1; level <= 8; level++) {
     char path[32];
     generate(level);
@@ -289,11 +320,20 @@ static void test_scenes(void) {
   draw_scene(300, start_x, start_y, BALL_R);
   assert(!memcmp(once, fb, sizeof fb));
   pressed_now = BTN_RIGHT;
-  assert(level_won(9, 2, 83));
+  assert(level_won(9, 2, 83, true));
   save("build/won.ppm");
   pressed_now = BTN_MENU;
-  assert(!level_won(9, 2, 83));
+  assert(!level_won(9, 2, 83, true));
   maze_run(); // MENU leaves the game
+  reached = 9;
+  assert(choose_level() == 0);
+  save("build/maze_choice.ppm");
+  pressed_now = BTN_LEFT;
+  assert(choose_level() == 1 && reached == 9); // the old level is still there
+  pressed_now = BTN_RIGHT;
+  assert(choose_level() == 9);
+  pressed_now = BTN_MENU;
+  reached = 0;
   pressed_now = 0;
   held_now = BTN_MENU;
   selftest_run(); // holding MENU leaves the self test
@@ -329,7 +369,9 @@ int main(void) {
   assert(panel[200][5 + 4 * 62] == RGB(255, 255, 0)); // RIGHT held
   assert(panel[200][5] == RGB(0, 255, 0));            // MENU seen, released
   test_flat_is_level();
+  test_relevel();
   test_scenes();
+  test_bunny();
   test_shaking();
   test_mazes();
   puts("all tests OK");

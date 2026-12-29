@@ -18,6 +18,8 @@ HAL_StatusTypeDef IMU_ReadReg(uint8_t reg, uint8_t *data, size_t len);
 
 static imu_view_t imu = {.mode = 3}; // the first probe flips this to mode 0
 
+static uint8_t newly_pressed; // collected by SysTick, so slow frames miss nothing
+
 static void clocks_init(void);
 static void imu_probe(void);
 
@@ -32,6 +34,7 @@ void badge_init(void) {
   MX_SPI3_Init();
   lcd_init();
   imu_probe();
+  newly_pressed = 0; // the pins read as pressed until MX_GPIO_Init has run
 }
 
 uint32_t badge_ms(void) { return HAL_GetTick(); }
@@ -45,16 +48,12 @@ uint8_t badge_buttons(void) {
          (HAL_GPIO_ReadPin(BTN_4_GPIO_Port, BTN_4_Pin) == GPIO_PIN_RESET) << 4;
 }
 
-// Polling once per frame also debounces the buttons.
 uint8_t badge_frame(void) {
   static uint32_t last;
-  static uint8_t before;
   lcd_flush();
   while (HAL_GetTick() - last < FRAME_MS) {}
   last = HAL_GetTick();
-  uint8_t down = badge_buttons(), pressed = down & ~before;
-  before = down;
-  return pressed;
+  return __atomic_exchange_n(&newly_pressed, 0, __ATOMIC_RELAXED);
 }
 
 void badge_leds(led_rgb_t leds[LED_COUNT]) { show_led(leds); }
@@ -107,6 +106,34 @@ bool badge_tilt(float *right, float *down) {
   return true;
 }
 
+// Far behind the firmware, so `make flash` leaves it alone.
+#define SAVE_ADDRESS (FLASH_BASE + 0x1FE000)
+
+const uint32_t *badge_flash(void) { return (const uint32_t *)SAVE_ADDRESS; }
+
+bool badge_flash_write(int slot, const uint32_t words[4]) {
+  HAL_ICACHE_Disable(); // it must not sit between the CPU and flash writes, nor keep old contents
+  HAL_FLASH_Unlock();
+  bool ok = HAL_FLASH_Program(FLASH_TYPEPROGRAM_QUADWORD, SAVE_ADDRESS + slot * 16, (uint32_t)words) == HAL_OK;
+  HAL_FLASH_Lock();
+  HAL_ICACHE_Enable();
+  return ok;
+}
+
+bool badge_flash_erase(void) {
+  FLASH_EraseInitTypeDef erase = {.TypeErase = FLASH_TYPEERASE_SECTORS, .Banks = FLASH_BANK_2, .Sector = 127, .NbSectors = 1};
+  uint32_t failed;
+  HAL_ICACHE_Disable();
+  HAL_FLASH_Unlock();
+  bool ok = HAL_FLASHEx_Erase(&erase, &failed) == HAL_OK;
+  HAL_FLASH_Lock();
+  HAL_ICACHE_Enable();
+  return ok;
+}
+
+// Reading a record cut short by a power loss raises this. Without a handler the badge would hang.
+void NMI_Handler(void) { HAL_FLASHEx_ECCD_IRQHandler(); }
+
 // Halts, blinking the backlight so a failure is visible even without the LCD.
 static void halt_blinking(int delay) {
   __disable_irq();
@@ -118,7 +145,14 @@ static void halt_blinking(int delay) {
 
 void Error_Handler(void) { halt_blinking(4000000); }    // slow: a peripheral failed
 void HardFault_Handler(void) { halt_blinking(500000); } // fast: the code crashed
-void SysTick_Handler(void) { HAL_IncTick(); }
+void SysTick_Handler(void) {
+  static uint8_t before;
+  HAL_IncTick();
+  if (HAL_GetTick() % 20) return; // polling this slowly also debounces the buttons
+  uint8_t down = badge_buttons();
+  __atomic_fetch_or(&newly_pressed, down & ~before, __ATOMIC_RELAXED);
+  before = down;
+}
 void SPI1_IRQHandler(void) { HAL_SPI_IRQHandler(&hspi1); }
 void GPDMA1_Channel1_IRQHandler(void) { HAL_DMA_IRQHandler(hspi1.hdmatx); }
 

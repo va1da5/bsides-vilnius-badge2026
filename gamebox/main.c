@@ -105,6 +105,22 @@ static void maze_icon(int x, int y) {
   lcd_disc(x + 37, y + 22, 4, WHITE);
 }
 
+static void bunny_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(110, 200, 80));
+  lcd_fill(x, y + 36, 46, 10, RGB(72, 74, 90));
+  for (int i = 0; i < 2; i++) {
+    lcd_fill(x + 14 + i * 11, y + 4, 7, 16, WHITE);
+    lcd_fill(x + 16 + i * 11, y + 7, 3, 12, RGB(255, 140, 170));
+    lcd_fill(x + 15 + i * 12, y + 23, 4, 5, RGB(20, 20, 40));
+  }
+  lcd_fill(x + 10, y + 18, 26, 5, WHITE);
+  lcd_fill(x + 10, y + 28, 26, 8, WHITE);
+  lcd_fill(x + 10, y + 23, 5, 5, WHITE);
+  lcd_fill(x + 19, y + 23, 8, 5, WHITE);
+  lcd_fill(x + 31, y + 23, 5, 5, WHITE);
+  lcd_fill(x + 21, y + 28, 4, 3, RGB(255, 140, 170));
+}
+
 static void test_icon(int x, int y) {
   static const uint8_t hues[] = {0, 43, 85, 128, 170};
   for (int i = 0; i < 5; i++) lcd_fill(x + i * 9, y + 4 + i * 3, 8, 38 - i * 3, hue(hues[i], 220, 255));
@@ -116,6 +132,7 @@ static const struct {
   void (*run)(void);
 } games[] = {
   {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
+  {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };
 #define GAME_COUNT ((int)(sizeof games / sizeof *games))
@@ -126,8 +143,10 @@ static void menu_draw(int selected, int t) {
   stars(40, LCD_H, t);
   lcd_text_big(45, 12, 2, RGB(20, 0, 40), "CHOOSE A GAME");
   lcd_text_big(43, 10, 2, hue(t / 16, 150, 255), "CHOOSE A GAME");
-  for (int i = 0; i < GAME_COUNT; i++) {
-    int x = 10, y = 58 + i * 76;
+  int first = selected ? selected - 1 : 0; // two cards fit
+  for (int i = 0; i < GAME_COUNT; i++) lcd_disc(315, 108 + i * 12, i == selected ? 3 : 1, WHITE);
+  for (int i = first; i < first + 2; i++) {
+    int x = 10, y = 58 + (i - first) * 76;
     bool on = i == selected;
     if (on)
       for (int k = 0; k < 300; k += 10) { // rainbow frame running around the card

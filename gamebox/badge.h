@@ -24,3 +24,9 @@ void badge_leds(led_rgb_t leds[LED_COUNT]); // 0..6 = left side top to bottom, 7
 bool badge_tilt(float *right, float *down); // in g, towards the screen's right and bottom edges
 const imu_view_t *badge_imu(void);
 bool gravity_ok(const int acc[3]);
+
+// The last flash sector, for data that survives power off: slots of four words, each written once between erases.
+#define FLASH_SLOTS 512
+const uint32_t *badge_flash(void);
+bool badge_flash_write(int slot, const uint32_t words[4]);
+bool badge_flash_erase(void);

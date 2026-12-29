@@ -1,7 +1,7 @@
 # Badge game box
 
-Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze and a
-hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
+Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run
+and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
     sudo dnf install arm-none-eabi-gcc-cs arm-none-eabi-newlib dfu-util   # Fedora
     make            # build/gamebox.bin (first run downloads ST's HAL)
@@ -26,9 +26,18 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 
 - **Menu**: UP and DOWN choose, RIGHT plays.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
-  to play at another angle, hold the badge that way and press any arrow button (lasts until you leave). MENU leaves. Level 2 adds a ghost, 3 a rotating ring
+  to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). MENU leaves; the level you reached is saved.
+  Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring
   (slip in through the opening, avoid the pit, leave by another corner), 4 a turnstile (ride it round); from 7 on,
   levels mix everything.
+- **Bunny Run**: the four arrows hop forward, back, left and right; one point per new row, five per carrot. Dodge cars, ride logs across rivers,
+  cross trenches on the junk floating in them, pass fences through their holes. Railway lights flash
+  about a second before a fast train fills the row. Lily pads sink a second after you land. A fox runs at you if you stay on its row. Staying on grass, a trench or a pond too long
+  brings the eagle: move on to a new row, a road, a track or a log. Cars get faster and gaps smaller the farther you go. MENU leaves.
+  Farther on: sideways hops on ice slide until a rock stops them; hops in a swamp take twice as long; geysers bubble before they
+  erupt; a drawbridge blinks before it rises; some logs are crocodiles (stay off the jaws); tractors drop hay bales; police cars
+  race down empty-looking lanes; gusts of wind push you one column; and every 100 rows night falls for 40 rows.
+  The best score survives power off and `make flash`; restoring the stock firmware erases it.
 - **Self test**: hold MENU for a second to leave.
 
 A blinking backlight is an error: slow means a peripheral failed, fast means the firmware crashed.

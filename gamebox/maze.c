@@ -44,7 +44,7 @@ static int hole_count, fell_into;
 static int start_x, start_y, goal_x, goal_y;
 static float bx, by, vx, vy;
 static float zero_x, zero_y; // tilt that counts as level; 0 = lying flat
-static uint32_t rng;
+uint32_t rng;
 
 // Rotating contraptions fill a chamber of 2x2 cells; cell is its top left one.
 static struct { kind_t kind; int cell, x, y; float angle, speed; } machine[2];
@@ -56,7 +56,7 @@ static int ghost_count;
 
 static uint16_t floor_color[2], wall_color[LCD_W];
 
-static int rnd(int n) {
+int rnd(int n) {
   rng ^= rng << 13;
   rng ^= rng >> 17;
   rng ^= rng << 5;
@@ -505,14 +505,14 @@ static void break_animation(void) {
 }
 
 // Returns false if the player wants to leave.
-static bool level_won(int level, int falls, int seconds) {
+static bool level_won(int level, int falls, int seconds, bool saved) {
   static const char *const hints[5] = {"MENU", 0, 0, 0, "NEXT"};
   char s[40];
   lcd_fill(36, 66, 248, 112, WHITE);
   lcd_fill(39, 69, 242, 106, RGB(40, 20, 90));
   snprintf(s, sizeof s, "Time %d:%02d   Lost %d", seconds / 60, seconds % 60, falls);
   lcd_text_big(160 - 9 * (int)strlen(s) / 2, 122, 1, WHITE, s);
-  snprintf(s, sizeof s, "Next: level %d", level + 1);
+  snprintf(s, sizeof s, saved ? "Next: level %d" : "Next: level %d (not saved)", level + 1);
   lcd_text_big(160 - 9 * (int)strlen(s) / 2, 146, 1, RGB(255, 220, 90), s);
   lcd_fill(0, 220, LCD_W, 20, RGB(40, 20, 90));
   button_hints(hints, WHITE);
@@ -529,8 +529,12 @@ static bool level_won(int level, int falls, int seconds) {
   }
 }
 
+static int reached; // level to continue at, 0 = not loaded yet
+
 static bool play_level(int level) {
-  int falls = 0, shown_second = -1;
+  int falls = 0, shown_second = -1, notice_until = 0;
+  bool held = false; // an arrow, since held_from
+  uint32_t held_from = 0;
   float tilt_x = 0, tilt_y = 0;
 
   generate(level);
@@ -564,15 +568,21 @@ static bool play_level(int level) {
     draw_scene(now, bx, by, BALL_R);
     if (seconds != shown_second) {
       char s[16];
-      snprintf(s, sizeof s, imu_ok ? "%d:%02d" : "NO IMU", seconds / 60, seconds % 60);
+      snprintf(s, sizeof s, !imu_ok ? "NO IMU" : seconds < notice_until ? "ANGLE SET" : "%d:%02d", seconds / 60, seconds % 60);
       hud(level, falls, s);
       shown_second = seconds;
     }
     uint8_t pressed = badge_frame();
     if (pressed & BTN_MENU) return false;
-    if (pressed) { // any arrow: the current position becomes "level"
+    // Holding an arrow for a second makes the current angle "level". A tap must not: thumbs brush the buttons.
+    if (pressed) { held = true; held_from = now; }
+    if (!(badge_buttons() & ~BTN_MENU)) held = false;
+    if (held && now - held_from >= 1000) {
+      held = false;
       zero_x = tilt_x;
       zero_y = tilt_y;
+      notice_until = seconds + 2;
+      shown_second = -1;
     }
     if (result == FELL || result == BROKEN) {
       falls++;
@@ -583,13 +593,38 @@ static bool play_level(int level) {
       leds_all(glow[0], glow[1], glow[2]);
       last = badge_ms();
     }
-    if (result == WON) return level_won(level, falls, seconds);
+    if (result == WON) {
+      reached = level + 1;
+      return level_won(level, falls, seconds, save_store(SAVE_MAZE, reached));
+    }
+  }
+}
+
+// Continue or start over. Returns the level to play, 0 to leave.
+// Starting over replaces the saved level only once level 1 is cleared, so a slip costs nothing.
+static int choose_level(void) {
+  static const char *const hints[5] = {"MENU", 0, 0, "NEW", "GO ON"};
+  char s[24];
+  lcd_fill(0, 0, LCD_W, LCD_H, RGB(12, 8, 30));
+  lcd_text_big(79, 50, 2, RGB(255, 220, 90), "TILT MAZE");
+  snprintf(s, sizeof s, "GO ON: level %d", reached);
+  lcd_text_big(160 - 9 * (int)strlen(s) / 2, 110, 1, WHITE, s);
+  lcd_text_big(79, 140, 1, WHITE, "NEW: from level 1");
+  button_hints(hints, WHITE);
+  while (1) {
+    leds_rainbow(badge_ms() % 1000000 / 12);
+    uint8_t pressed = badge_frame();
+    if (pressed & BTN_MENU) return 0;
+    if (pressed & BTN_RIGHT) return reached;
+    if (pressed & BTN_LEFT) return 1;
   }
 }
 
 void maze_run(void) {
-  // shortcut: progress is lost on power off, save the level to flash if players ask for it.
-  static int level = 1;
+  if (!reached) reached = save_load(SAVE_MAZE);
+  if (!reached) reached = 1;
+  int level = reached > 1 ? choose_level() : 1;
+  if (!level) return;
   zero_x = zero_y = 0;
   while (play_level(level)) level++;
 }
