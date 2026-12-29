@@ -1,0 +1,158 @@
+// Badge game box: welcome animation, then the game menu.
+#include "badge.h"
+#include "games.h"
+#include "lcd.h"
+#include <string.h>
+
+#define WHITE RGB(255, 255, 255)
+#define HORIZON 140
+
+void leds_rainbow(int phase) {
+  led_rgb_t leds[LED_COUNT];
+  for (int i = 0; i < LED_COUNT; i++) {
+    uint8_t c[3];
+    hsv(phase + i * 256 / LED_COUNT, 255, 28, c);
+    leds[i] = (led_rgb_t){c[0], c[1], c[2]};
+  }
+  badge_leds(leds);
+}
+
+void leds_all(uint8_t r, uint8_t g, uint8_t b) {
+  led_rgb_t leds[LED_COUNT];
+  for (int i = 0; i < LED_COUNT; i++) leds[i] = (led_rgb_t){r, g, b};
+  badge_leds(leds);
+}
+
+void button_hints(const char *const labels[5], uint16_t color) {
+  for (int i = 0; i < 5; i++)
+    if (labels[i]) lcd_text_big(5 + i * 62 + (62 - 9 * (int)strlen(labels[i])) / 2, 222, 1, color, labels[i]);
+}
+
+static void stars(int count, int height, int t) {
+  uint32_t r = 12345;
+  for (int i = 0; i < count; i++) {
+    r = r * 1664525 + 1013904223;
+    int x = (r >> 8) % LCD_W, y = (r >> 18) % height;
+    int glow = (t / 8 + i * 37) % 64; // twinkle: up and down again
+    lcd_pixel(x, y, mix(fb[y][x], WHITE, glow < 32 ? glow : 63 - glow));
+  }
+}
+
+// Falls in, then bounces twice. t and the result run from 0 to 1.
+static float bounce(float t) {
+  if (t >= 1) return 1;
+  if (t < 0.5f) return 4 * t * t;
+  if (t < 0.8f) { t = (t - 0.65f) / 0.15f; return 0.8f + 0.2f * t * t; }
+  t = (t - 0.9f) / 0.1f;
+  return 0.93f + 0.07f * t * t;
+}
+
+static void splash_draw(int t) {
+  // Sunset sky with a striped sun rising behind the title.
+  for (int y = 0; y < HORIZON; y++) lcd_fill(0, y, LCD_W, 1, mix(RGB(20, 0, 60), RGB(230, 40, 120), y * 32 / HORIZON));
+  stars(50, HORIZON - 40, t);
+  int sun = t < 1500 ? HORIZON + 60 - 90 * t / 1500 : HORIZON - 30;
+  for (int y = -60; y <= 60 && sun + y < HORIZON; y++) {
+    if (y > 0 && y % 12 < y / 10) continue;
+    int half = 60;
+    while (half * half + y * y > 3600) half--;
+    lcd_fill(LCD_W / 2 - half, sun + y, 2 * half, 1, mix(RGB(255, 240, 60), RGB(255, 50, 130), (y + 60) * 32 / 120));
+  }
+  // Neon floor rushing towards the viewer.
+  lcd_fill(0, HORIZON, LCD_W, LCD_H - HORIZON, RGB(16, 0, 40));
+  uint16_t neon = hue(t / 20 + 120, 255, 255);
+  for (int y = HORIZON; y < LCD_H; y++)
+    for (int i = -12; i <= 12; i++) lcd_pixel(LCD_W / 2 + i * (y - HORIZON + 12) / 2, y, mix(neon, 0, 14));
+  for (int k = 0; k < 8; k++) {
+    int z = k * 100 + t / 4 % 100;
+    lcd_fill(0, HORIZON + z * z / 6400, LCD_W, 1 + k / 5, neon);
+  }
+  // Letters drop in one after another.
+  static const char title[] = "BSIDES";
+  for (int i = 0; title[i]; i++) {
+    char c[2] = {title[i]};
+    float p = (t - 300 - i * 150) / 900.0f;
+    if (p <= 0) continue;
+    int x = 27 + i * 45, y = -80 + (int)(bounce(p) * 108);
+    lcd_text_big(x + 4, y + 4, 5, RGB(20, 0, 40), c);
+    lcd_text_big(x, y, 5, hue(t / 8 + i * 24, 170, 255), c);
+  }
+  if (t > 2000) {
+    int x = t < 2400 ? LCD_W - (t - 2000) * (LCD_W - 53) / 400 : 53;
+    lcd_text_big(x + 3, 153, 3, RGB(20, 0, 40), "GAME BOX");
+    lcd_text_big(x, 150, 3, WHITE, "GAME BOX");
+  }
+  if (t > 2600) lcd_text_big(79, 212, 1, RGB(255, 240, 60), "Welcome to Vilnius!");
+}
+
+static void splash(void) {
+  uint32_t start = badge_ms();
+  int t;
+  while ((t = badge_ms() - start) < 5000) {
+    splash_draw(t);
+    leds_rainbow(t / 3);
+    if (badge_frame()) return; // any button skips
+  }
+}
+
+static void maze_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(30, 60, 140));
+  lcd_fill(x, y, 46, 4, RGB(255, 170, 40));
+  lcd_fill(x, y + 14, 30, 4, RGB(255, 170, 40));
+  lcd_fill(x + 16, y + 28, 30, 4, RGB(255, 170, 40));
+  lcd_fill(x, y + 42, 46, 4, RGB(255, 170, 40));
+  lcd_disc(x + 9, y + 23, 4, 0);
+  lcd_disc(x + 37, y + 22, 4, WHITE);
+}
+
+static void test_icon(int x, int y) {
+  static const uint8_t hues[] = {0, 43, 85, 128, 170};
+  for (int i = 0; i < 5; i++) lcd_fill(x + i * 9, y + 4 + i * 3, 8, 38 - i * 3, hue(hues[i], 220, 255));
+}
+
+static const struct {
+  const char *name, *about;
+  void (*icon)(int x, int y);
+  void (*run)(void);
+} games[] = {
+  {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
+  {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
+};
+#define GAME_COUNT ((int)(sizeof games / sizeof *games))
+
+static void menu_draw(int selected, int t) {
+  static const char *const hints[5] = {0, "UP", "DOWN", 0, "PLAY"};
+  for (int y = 0; y < LCD_H; y++) lcd_fill(0, y, LCD_W, 1, mix(RGB(10, 10, 50), RGB(70, 10, 90), y * 32 / LCD_H));
+  stars(40, LCD_H, t);
+  lcd_text_big(45, 12, 2, RGB(20, 0, 40), "CHOOSE A GAME");
+  lcd_text_big(43, 10, 2, hue(t / 16, 150, 255), "CHOOSE A GAME");
+  for (int i = 0; i < GAME_COUNT; i++) {
+    int x = 10, y = 58 + i * 76;
+    bool on = i == selected;
+    if (on)
+      for (int k = 0; k < 300; k += 10) { // rainbow frame running around the card
+        lcd_fill(x + k, y - 3, 10, 68, hue(k / 2 + t / 6, 230, 255));
+      }
+    lcd_fill(x + 3, y, 294, 62, on ? RGB(50, 30, 110) : RGB(28, 20, 66));
+    games[i].icon(x + 11, y + 8);
+    lcd_text_big(x + 68, y + 8, 2, on ? WHITE : RGB(150, 140, 180), games[i].name);
+    // 24 characters fit beside the icon.
+    lcd_text_big(x + 68, y + 41, 1, on ? RGB(255, 220, 90) : RGB(120, 110, 150), games[i].about);
+  }
+  button_hints(hints, RGB(200, 200, 255));
+}
+
+int main(void) {
+  badge_init();
+  splash();
+  int selected = 0;
+  while (1) {
+    int t = badge_ms() % 1000000;
+    menu_draw(selected, t);
+    leds_rainbow(t / 12);
+    uint8_t pressed = badge_frame();
+    if (pressed & BTN_UP) selected = (selected + GAME_COUNT - 1) % GAME_COUNT;
+    if (pressed & BTN_DOWN) selected = (selected + 1) % GAME_COUNT;
+    if (pressed & BTN_RIGHT) games[selected].run();
+  }
+}

@@ -1,0 +1,254 @@
+// Everything that touches the hardware: start-up, buttons, LEDs, IMU, frame timing.
+// Pins, clocks, SPI and DMA setup come from the badge's own Core/ sources.
+#include "badge.h"
+#include "gpdma.h"
+#include "gpio.h"
+#include "icache.h"
+#include "imu.h"
+#include "lcd.h"
+#include "main.h"
+#include "spi.h"
+#include <string.h>
+
+#define FRAME_MS 20
+
+// Defined in Core/Src/imu.c, but imu.h does not declare them.
+HAL_StatusTypeDef IMU_SetReg(uint8_t reg, uint8_t data);
+HAL_StatusTypeDef IMU_ReadReg(uint8_t reg, uint8_t *data, size_t len);
+
+static imu_view_t imu = {.mode = 3}; // the first probe flips this to mode 0
+
+static void clocks_init(void);
+static void imu_probe(void);
+
+void badge_init(void) {
+  HAL_Init();
+  clocks_init();
+  MX_GPIO_Init();
+  MX_GPDMA1_Init();
+  MX_ICACHE_Init();
+  MX_SPI1_Init();
+  MX_SPI2_Init();
+  MX_SPI3_Init();
+  lcd_init();
+  imu_probe();
+}
+
+uint32_t badge_ms(void) { return HAL_GetTick(); }
+
+uint8_t badge_buttons(void) {
+  // MENU is wired active high (it doubles as BOOT0), the others active low.
+  return (HAL_GPIO_ReadPin(BTN_MENU_GPIO_Port, BTN_MENU_Pin) == GPIO_PIN_SET) << 0 |
+         (HAL_GPIO_ReadPin(BTN_1_GPIO_Port, BTN_1_Pin) == GPIO_PIN_RESET) << 1 |
+         (HAL_GPIO_ReadPin(BTN_2_GPIO_Port, BTN_2_Pin) == GPIO_PIN_RESET) << 2 |
+         (HAL_GPIO_ReadPin(BTN_3_GPIO_Port, BTN_3_Pin) == GPIO_PIN_RESET) << 3 |
+         (HAL_GPIO_ReadPin(BTN_4_GPIO_Port, BTN_4_Pin) == GPIO_PIN_RESET) << 4;
+}
+
+// Polling once per frame also debounces the buttons.
+uint8_t badge_frame(void) {
+  static uint32_t last;
+  static uint8_t before;
+  lcd_flush();
+  while (HAL_GetTick() - last < FRAME_MS) {}
+  last = HAL_GetTick();
+  uint8_t down = badge_buttons(), pressed = down & ~before;
+  before = down;
+  return pressed;
+}
+
+void badge_leds(led_rgb_t leds[LED_COUNT]) { show_led(leds); }
+
+// Tries SPI mode 0 (stock setting) and mode 3 in turn until the IMU identifies itself.
+static void imu_probe(void) {
+  imu_view_t *v = &imu;
+  v->mode = v->mode ? 0 : 3;
+  hspi2.Init.CLKPolarity = v->mode ? SPI_POLARITY_HIGH : SPI_POLARITY_LOW;
+  hspi2.Init.CLKPhase = v->mode ? SPI_PHASE_2EDGE : SPI_PHASE_1EDGE;
+  // Otherwise CS and SCK float between transfers.
+  hspi2.Init.MasterKeepIOState = SPI_MASTER_KEEP_IO_STATE_ENABLE;
+  if (HAL_SPI_Init(&hspi2) != HAL_OK) Error_Handler();
+  v->id = 0;
+  IMU_ReadReg(IMU_REG_WHO_AM_I, &v->id, 1);
+  if (v->id != IMU_ID) return;
+  IMU_SetReg(IMU_REG_CTRL3, IMU_BIT_BDU | IMU_BIT_IF_INC);
+  IMU_SetReg(IMU_REG_CTRL6, 0x02); // gyro +-500 dps
+  IMU_SetReg(IMU_REG_CTRL8, 0x00); // accelerometer +-2 g
+  IMU_SetReg(IMU_REG_CTRL1, IMU_BITS_OP_MODE_XL_HIGH_PERF | IMU_BITS_ODR_XL__120HZ);
+  IMU_SetReg(IMU_REG_CTRL2, IMU_BITS_OP_MODE_G_HIGH_PERF | IMU_BITS_ODR_G__120HZ);
+}
+
+const imu_view_t *badge_imu(void) {
+  imu_view_t *v = &imu;
+  static int16_t last[6];
+  int16_t raw[6]; // gyro xyz, then accelerometer xyz
+  IMU_ReadReg(IMU_REG_WHO_AM_I, &v->id, 1);
+  if (v->id != IMU_ID || IMU_ReadReg(IMU_REG_OUTX_L_G, (uint8_t *)raw, sizeof raw) != HAL_OK) {
+    v->pass = false;
+    imu_probe();
+    return v;
+  }
+  for (int i = 0; i < 3; i++) {
+    v->gyr[i] = raw[i] * 35 / 2000;       // 17.5 mdps per LSB
+    v->acc[i] = raw[i + 3] * 61 / 1000;   // 0.061 mg per LSB
+  }
+  // Sensor noise always moves some bits, so identical samples mean a stuck sensor.
+  if (gravity_ok(v->acc) && memcmp(raw, last, sizeof raw)) v->pass = true;
+  memcpy(last, raw, sizeof raw);
+  return v;
+}
+
+// The IMU sits on the back, rotated: screen right is -Y and screen down is +X (measured on the badge).
+bool badge_tilt(float *right, float *down) {
+  const imu_view_t *v = badge_imu();
+  if (v->id != IMU_ID) return false;
+  *right = -v->acc[1] / 1000.0f;
+  *down = v->acc[0] / 1000.0f;
+  return true;
+}
+
+// Halts, blinking the backlight so a failure is visible even without the LCD.
+static void halt_blinking(int delay) {
+  __disable_irq();
+  while (1) {
+    HAL_GPIO_TogglePin(LCD_BLK_GPIO_Port, LCD_BLK_Pin);
+    for (volatile int i = 0; i < delay; i++) {}
+  }
+}
+
+void Error_Handler(void) { halt_blinking(4000000); }    // slow: a peripheral failed
+void HardFault_Handler(void) { halt_blinking(500000); } // fast: the code crashed
+void SysTick_Handler(void) { HAL_IncTick(); }
+void SPI1_IRQHandler(void) { HAL_SPI_IRQHandler(&hspi1); }
+void GPDMA1_Channel1_IRQHandler(void) { HAL_DMA_IRQHandler(hspi1.hdmatx); }
+
+// MX_GPIO_Init enables these interrupts; buttons are polled, so only acknowledge them.
+void EXTI0_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(IMU_INT1_Pin); }
+void EXTI2_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(IMU_INT2_Pin); }
+void EXTI6_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_MENU_Pin); }
+void EXTI7_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_2_Pin); }
+void EXTI8_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_1_Pin); }
+void EXTI14_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_4_Pin); }
+void EXTI15_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_3_Pin); }
+
+// Copied from Core/Src/main.c.
+static void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  RCC_CRSInitTypeDef RCC_CRSInitStruct = {0};
+
+  /** Configure the main internal regulator output voltage
+  */
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+
+  while(!__HAL_PWR_GET_FLAG(PWR_FLAG_VOSRDY)) {}
+
+  /** Initializes the RCC Oscillators according to the specified parameters
+  * in the RCC_OscInitTypeDef structure.
+  */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48|RCC_OSCILLATORTYPE_HSI
+                              |RCC_OSCILLATORTYPE_CSI;
+  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  RCC_OscInitStruct.HSIDiv = RCC_HSI_DIV1;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.HSI48State = RCC_HSI48_ON;
+  RCC_OscInitStruct.CSIState = RCC_CSI_ON;
+  RCC_OscInitStruct.CSICalibrationValue = RCC_CSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLL1_SOURCE_CSI;
+  RCC_OscInitStruct.PLL.PLLM = 1;
+  RCC_OscInitStruct.PLL.PLLN = 40;
+  RCC_OscInitStruct.PLL.PLLP = 2;
+  RCC_OscInitStruct.PLL.PLLQ = 4;
+  RCC_OscInitStruct.PLL.PLLR = 2;
+  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1_VCIRANGE_2;
+  RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1_VCORANGE_WIDE;
+  RCC_OscInitStruct.PLL.PLLFRACN = 0;
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Initializes the CPU, AHB and APB buses clocks
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2
+                              |RCC_CLOCKTYPE_PCLK3;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+  RCC_ClkInitStruct.APB3CLKDivider = RCC_HCLK_DIV1;
+
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Enable the CRS APB clock
+  */
+  __HAL_RCC_CRS_CLK_ENABLE();
+
+  /** Configures CRS
+  */
+  RCC_CRSInitStruct.Prescaler = RCC_CRS_SYNC_DIV1;
+  RCC_CRSInitStruct.Source = RCC_CRS_SYNC_SOURCE_USB;
+  RCC_CRSInitStruct.Polarity = RCC_CRS_SYNC_POLARITY_RISING;
+  RCC_CRSInitStruct.ReloadValue = __HAL_RCC_CRS_RELOADVALUE_CALCULATE(48000000,1000);
+  RCC_CRSInitStruct.ErrorLimitValue = 34;
+  RCC_CRSInitStruct.HSI48CalibrationValue = 32;
+
+  HAL_RCCEx_CRSConfig(&RCC_CRSInitStruct);
+
+  /** Configure the programming delay
+  */
+  __HAL_FLASH_SET_PROGRAM_DELAY(FLASH_PROGRAMMING_DELAY_1);
+}
+
+static void PeriphCommonClock_Config(void)
+{
+  RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
+
+  /** Initializes the peripherals clock
+  */
+  PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_ADCDAC|RCC_PERIPHCLK_I2C2
+                              |RCC_PERIPHCLK_I2C3|RCC_PERIPHCLK_SPI1
+                              |RCC_PERIPHCLK_SPI2|RCC_PERIPHCLK_SPI6;
+  PeriphClkInitStruct.PLL2.PLL2Source = RCC_PLL2_SOURCE_CSI;
+  PeriphClkInitStruct.PLL2.PLL2M = 1;
+  PeriphClkInitStruct.PLL2.PLL2N = 32;
+  PeriphClkInitStruct.PLL2.PLL2P = 4;
+  PeriphClkInitStruct.PLL2.PLL2Q = 4;
+  PeriphClkInitStruct.PLL2.PLL2R = 4;
+  PeriphClkInitStruct.PLL2.PLL2RGE = RCC_PLL2_VCIRANGE_2;
+  PeriphClkInitStruct.PLL2.PLL2VCOSEL = RCC_PLL2_VCORANGE_WIDE;
+  PeriphClkInitStruct.PLL2.PLL2FRACN = 0;
+  PeriphClkInitStruct.PLL2.PLL2ClockOut = RCC_PLL2_DIVP|RCC_PLL2_DIVQ
+                              |RCC_PLL2_DIVR;
+  PeriphClkInitStruct.PLL3.PLL3Source = RCC_PLL3_SOURCE_CSI;
+  PeriphClkInitStruct.PLL3.PLL3M = 1;
+  PeriphClkInitStruct.PLL3.PLL3N = 64;
+  PeriphClkInitStruct.PLL3.PLL3P = 8;
+  PeriphClkInitStruct.PLL3.PLL3Q = 8;
+  PeriphClkInitStruct.PLL3.PLL3R = 8;
+  PeriphClkInitStruct.PLL3.PLL3RGE = RCC_PLL3_VCIRANGE_0;
+  PeriphClkInitStruct.PLL3.PLL3VCOSEL = RCC_PLL3_VCORANGE_MEDIUM;
+  PeriphClkInitStruct.PLL3.PLL3FRACN = 0;
+  PeriphClkInitStruct.PLL3.PLL3ClockOut = RCC_PLL3_DIVR;
+  PeriphClkInitStruct.I2c2ClockSelection = RCC_I2C2CLKSOURCE_PLL3R;
+  PeriphClkInitStruct.I2c3ClockSelection = RCC_I2C3CLKSOURCE_PLL3R;
+  PeriphClkInitStruct.AdcDacClockSelection = RCC_ADCDACCLKSOURCE_PLL2R;
+  PeriphClkInitStruct.Spi1ClockSelection = RCC_SPI1CLKSOURCE_PLL2P;
+  PeriphClkInitStruct.Spi2ClockSelection = RCC_SPI2CLKSOURCE_PLL2P;
+  PeriphClkInitStruct.Spi6ClockSelection = RCC_SPI6CLKSOURCE_PLL2Q;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+static void clocks_init(void) {
+  SystemClock_Config();
+  PeriphCommonClock_Config();
+}

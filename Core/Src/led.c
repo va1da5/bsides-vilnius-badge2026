@@ -27,9 +27,10 @@ void show_led(led_rgb_t * colors) {
     // keep reference
     static uint32_t led_buf[LED_BUF_LEN];
     // memset(led_buf, 0x00, TOTAL_BUF_LEN);
+    // The LEDs expect green first, then red, then blue.
     for (uint8_t i = 0; i<LED_COUNT; i++) {
-        led_buf[LED_SIGNAL_PAD+i*3] = byte_to_ws2812(colors[i].r);
-        led_buf[LED_SIGNAL_PAD+1+i*3] = byte_to_ws2812(colors[i].g);
+        led_buf[LED_SIGNAL_PAD+i*3] = byte_to_ws2812(colors[i].g);
+        led_buf[LED_SIGNAL_PAD+1+i*3] = byte_to_ws2812(colors[i].r);
         led_buf[LED_SIGNAL_PAD+2+i*3] = byte_to_ws2812(colors[i].b);
     }
     HAL_SPI_Transmit_DMA(&hspi1, (uint8_t *) led_buf, TOTAL_BUF_LEN);
