@@ -1,2 +1,2 @@
 FROM registry.fedoraproject.org/fedora:45
-RUN dnf install -y --setopt=install_weak_deps=False arm-none-eabi-gcc-cs arm-none-eabi-newlib make gcc && dnf clean all
+RUN dnf install -y --setopt=install_weak_deps=False arm-none-eabi-gcc-cs arm-none-eabi-newlib make gcc git && dnf clean all

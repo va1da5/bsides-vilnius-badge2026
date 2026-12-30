@@ -1,24 +1,66 @@
-# Badge game box
+# Badge Game Box
+
+> **Disclaimer**: This was mostly made with Claude Code.
 
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
 Moon Cave, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
-    sudo dnf install arm-none-eabi-gcc-cs arm-none-eabi-newlib dfu-util   # Fedora
-    make            # build/gamebox.bin (first run downloads ST's HAL)
-    make check      # runs the screen and game code on the PC
+## Build
 
-No ARM compiler installed? `Containerfile` has one:
+There is one build, already optimised (`-O2`), so it is the release build. The ARM compiler runs in a container; your computer
+only needs Git, Podman and dfu-util. The first build needs internet access: it downloads ST's chip libraries.
 
-    podman build -t badge-toolchain .
-    podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox badge-toolchain make -j8
+1. Install the tools:
 
-## Flashing
+   sudo dnf install git podman dfu-util # Fedora
+   sudo apt install git podman dfu-util # Debian, Ubuntu
+   brew install git podman dfu-util && podman machine init && podman machine start # macOS, not tested
 
-1. Connect USB to the "power+data" port. Turn the badge off, hold the left-most button, turn it on. The screen stays blank.
-2. `sudo make backup` once, to save the stock firmware as `stock-backup.bin`.
-3. `sudo make flash`, then turn the badge off and on.
+2. Get the code. The submodule and STM32CubeMX from the main README are not needed.
 
-Restore stock: `sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D stock-backup.bin`
+   git clone https://github.com/va1da5/bsides-vilnius-badge2026.git
+   cd bsides-vilnius-badge2026/gamebox
+
+3. Create the compiler image, once (about 2.4 GB):
+
+   podman build -t badge-toolchain .
+
+4. Build:
+
+   podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox badge-toolchain make -j8
+
+The result is `build/gamebox.bin`, about 130 KB. Compiler warnings about `imu.c` and `_close`, `_read` and similar are harmless.
+After changing the code, repeat only step 4.
+
+Without a container, on Fedora: `sudo dnf install make gcc arm-none-eabi-gcc-cs arm-none-eabi-newlib`, then `make`.
+`make check` runs the screen and game code on the PC (needs `make` and `gcc`, takes about a minute).
+
+## Load it onto the badge
+
+Run these in `gamebox/`. On macOS leave out `sudo`.
+
+1.  Start the badge in DFU (firmware update) mode: connect USB to the port marked "power+data", turn the badge off, hold the left-most
+    button and turn it on. The screen stays blank.
+2.  Check that the computer sees it. The list must contain `[0483:df11]`:
+
+        sudo dfu-util -l
+
+    Nothing there? Repeat step 1, and try another cable: some only charge.
+
+3.  Optional: save what is on your badge now. The repository already has a copy of the stock firmware, `stock-backup.bin`.
+
+    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000:0x200000 -U my-badge.bin
+
+4.  Write the firmware (`sudo make flash` does the same):
+
+    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D build/gamebox.bin
+
+5.  Turn the badge off and on. The welcome animation appears, then the menu.
+
+On Windows, [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) should do step 4: choose USB, connect, open
+`gamebox.bin`, set the start address to `0x08000000`, download. Not tested.
+
+To go back to the stock firmware, write `stock-backup.bin` instead of `build/gamebox.bin` in step 4. Not tested yet; it also erases saved scores.
 
 DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this way.
 

@@ -14,7 +14,6 @@ ASM := $(DEV)/Source/Templates/gcc/startup_stm32h563xx.s
 LD := $(DEV)/Source/Templates/gcc/linker/STM32H563xx_FLASH.ld
 OBJ := $(addprefix build/,$(notdir $(SRC:.c=.o) $(ASM:.s=.o)))
 vpath %.c $(sort $(dir $(SRC)))
-vpath %.s $(dir $(ASM))
 
 CPU := -mcpu=cortex-m33 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard
 CFLAGS := $(CPU) -std=gnu11 -O2 -g -Wall -fno-math-errno -ffunction-sections -fdata-sections -MMD \
@@ -31,7 +30,11 @@ build/flash.ld: $(LD) Makefile | build
 	grep -q '^_Min_Stack_Size = 0x4000;' $@
 build/%.o: %.c Makefile | drivers build
 	$(CROSS)gcc $(CFLAGS) -c $< -o $@
-build/%.o: %.s | drivers build
+# Spelled out because make ignores vpath folders that do not exist yet, as before the first download.
+build/%.o: $(HAL)/Src/%.c Makefile | drivers build
+	$(CROSS)gcc $(CFLAGS) -c $< -o $@
+$(filter $(HAL)/%,$(SRC)): | $(HAL)/Inc ;
+build/%.o: $(dir $(ASM))%.s | drivers build
 	$(CROSS)gcc $(CPU) -c $< -o $@
 build:
 	mkdir -p $@
