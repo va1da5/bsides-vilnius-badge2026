@@ -16,6 +16,7 @@ int hspi3;
 uint32_t pixels_sent;
 void test_bunny(void); // in test_bunny.c
 void test_blackjack(void); // in test_blackjack.c
+void test_moon(void);  // in test_moon.c
 void test_room(void);  // in test_room.c
 static uint16_t panel[LCD_H][LCD_W];
 static int dc, reg, left, right, top, bottom, x, y;
@@ -63,7 +64,7 @@ void save(const char *path) {
 uint32_t ms;
 uint8_t pressed_now;
 uint8_t (*pilot)(void); // when set, decides which buttons are pressed in each frame
-static uint8_t held_now;
+uint8_t held_now;
 static uint32_t flat_from;
 uint32_t menu_at = UINT32_MAX;
 static uint16_t dist[LCD_H][LCD_W]; // steps to the goal for the ball's centre, 0 = blocked
@@ -400,6 +401,7 @@ int main(void) {
   test_scenes();
   test_bunny();
   test_blackjack();
+  test_moon();
   test_room();
   test_shaking();
   test_mazes();

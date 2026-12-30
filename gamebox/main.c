@@ -134,6 +134,24 @@ static void blackjack_icon(int x, int y) {
   lcd_fill(x + 26, y + 34, 6, 2, RGB(20, 10, 24));
 }
 
+static void moon_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(12, 12, 28));
+  for (int i = 0; i < 46; i++) { // cave walls
+    int w = 4 + (i * 7 / 5 + i / 9 * 5) % 9;
+    lcd_fill(x, y + i, w, 1, RGB(56, 56, 88));
+    lcd_fill(x + w, y + i, 1, 1, RGB(168, 168, 208));
+    lcd_fill(x + 45 - w, y + i, w + 1, 1, RGB(56, 56, 88));
+    lcd_fill(x + 44 - w, y + i, 1, 1, RGB(168, 168, 208));
+  }
+  lcd_disc(x + 23, y + 17, 6, RGB(96, 224, 240));
+  lcd_fill(x + 14, y + 17, 18, 7, WHITE);
+  lcd_fill(x + 14, y + 17, 18, 3, RGB(232, 48, 56));
+  for (int i = 0; i < 9; i++) { // flames at 45 degrees
+    lcd_fill(x + 14 - i / 2, y + 25 + i, 5 - i / 2, 1, RGB(255, 144, 32));
+    lcd_fill(x + 27 + i, y + 25 + i, 5 - i / 2, 1, RGB(255, 144, 32));
+  }
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -159,6 +177,7 @@ static const struct {
   {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
   {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
+  {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},
   {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };

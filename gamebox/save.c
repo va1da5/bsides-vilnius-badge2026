@@ -3,8 +3,9 @@
 #include "badge.h"
 #include "games.h"
 
-static const uint32_t magic[SAVE_COUNT] = { // "BUNY", "MAZE", "CHIP", "CTOP"
+static const uint32_t magic[SAVE_COUNT] = { // "BUNY", "MAZE", "CHIP", "CTOP", "MOON"
   [SAVE_BUNNY] = 0x594E5542, [SAVE_MAZE] = 0x455A414D, [SAVE_CHIPS] = 0x50494843, [SAVE_CHIPS_BEST] = 0x504F5443,
+  [SAVE_MOON] = 0x4E4F4F4D,
 };
 
 int save_load(save_t what) {
