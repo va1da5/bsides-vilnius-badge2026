@@ -38,7 +38,7 @@ static bool tile_changed(int x, int y) {
   return false;
 }
 
-// A whole frame takes 61 ms to send, so send only runs of changed tiles.
+// A whole frame takes 31 ms to send, so send only runs of changed tiles.
 static void flush(bool all) {
   static uint8_t out[LCD_W * TILE_H * 2];
   for (int y = 0; y < LCD_H; y += TILE_H)

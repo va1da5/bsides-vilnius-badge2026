@@ -35,6 +35,13 @@ void badge_init(void) {
   MX_SPI1_Init();
   MX_SPI2_Init();
   MX_SPI3_Init();
+  // The HAL then writes 4 bytes at a time; one by one, a 120 MHz CPU cannot keep up with 40 MHz.
+  hspi3.Init.FifoThreshold = SPI_FIFO_THRESHOLD_04DATA;
+  if (HAL_SPI_Init(&hspi3) != HAL_OK) Error_Handler();
+  // The stock setup leaves the LCD pins at the slowest edges, too slow for 40 MHz.
+  GPIOC->OSPEEDR |= GPIO_OSPEEDR_OSPEED10_1; // SCK
+  GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED2_1;  // SDA
+  GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED15_1; // CS
   MX_I2C2_Init();
   lcd_init();
   imu_probe();
@@ -217,8 +224,8 @@ static void halt_blinking(int delay) {
   }
 }
 
-void Error_Handler(void) { halt_blinking(4000000); }    // slow: a peripheral failed
-void HardFault_Handler(void) { halt_blinking(500000); } // fast: the code crashed
+void Error_Handler(void) { halt_blinking(7500000); }    // slow: a peripheral failed
+void HardFault_Handler(void) { halt_blinking(940000); } // fast: the code crashed
 void SysTick_Handler(void) {
   static uint8_t before;
   HAL_IncTick();
@@ -239,7 +246,7 @@ void EXTI8_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_1_Pin); }
 void EXTI14_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_4_Pin); }
 void EXTI15_IRQHandler(void) { HAL_GPIO_EXTI_IRQHandler(BTN_3_Pin); }
 
-// Copied from Core/Src/main.c.
+// Copied from Core/Src/main.c, but runs the CPU from PLL1 at 120 MHz instead of 64 and the LCD at 40 MHz instead of 20.
 static void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
@@ -248,7 +255,7 @@ static void SystemClock_Config(void)
 
   /** Configure the main internal regulator output voltage
   */
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
 
   while(!__HAL_PWR_GET_FLAG(PWR_FLAG_VOSRDY)) {}
 
@@ -266,9 +273,9 @@ static void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLL1_SOURCE_CSI;
   RCC_OscInitStruct.PLL.PLLM = 1;
-  RCC_OscInitStruct.PLL.PLLN = 40;
-  RCC_OscInitStruct.PLL.PLLP = 2;
-  RCC_OscInitStruct.PLL.PLLQ = 4;
+  RCC_OscInitStruct.PLL.PLLN = 120; // 4 MHz * 120 = 480 MHz
+  RCC_OscInitStruct.PLL.PLLP = 4;   // CPU 120 MHz; 2 gives 240, which also needs VOLTAGE_SCALE0, FLASH_LATENCY_5 and FLASH_PROGRAMMING_DELAY_2
+  RCC_OscInitStruct.PLL.PLLQ = 6;   // SPI3 80 MHz, halved for the LCD; 12 gives the stock 20 MHz if the picture is corrupted
   RCC_OscInitStruct.PLL.PLLR = 2;
   RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1_VCIRANGE_2;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1_VCORANGE_WIDE;
@@ -283,13 +290,13 @@ static void SystemClock_Config(void)
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2
                               |RCC_CLOCKTYPE_PCLK3;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
   RCC_ClkInitStruct.APB3CLKDivider = RCC_HCLK_DIV1;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_3) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_4) != HAL_OK)
   {
     Error_Handler();
   }
