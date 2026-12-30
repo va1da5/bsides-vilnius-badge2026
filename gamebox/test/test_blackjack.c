@@ -5,6 +5,7 @@
 // In test_games.c
 void save(const char *path);
 extern uint32_t ms, pixels_sent;
+extern uint8_t held_now;
 extern uint8_t (*pilot)(void);
 
 // "A K 10" to a hand, all spades.
@@ -69,6 +70,7 @@ static const char *moves;
 static bool impatient;
 static int most_cards, frames;
 static uint8_t play(void) {
+  if (held_now) return 0; // leaving
   frames++;
   if (player.count > most_cards) most_cards = player.count;
   if (busy) return impatient ? BTN_RIGHT : 0; // must never count as a hit
@@ -77,7 +79,7 @@ static uint8_t play(void) {
     case 'L': return BTN_LEFT;
     case 'R': return BTN_RIGHT;
     case 'U': return BTN_UP;
-    case 'M': return BTN_MENU;
+    case 'M': return held_now = BTN_MENU;
   }
   assert(!"the game wants a move that was not planned");
   return 0;
@@ -101,6 +103,7 @@ static void test_round(const char *cards, int before, int stake, const char *act
     assert(bet == stake);
     play_round();
     pilot = 0;
+    held_now = 0;
     assert(!*moves && chips == after && save_load(SAVE_CHIPS) == after && most_cards == most);
     assert(quit || (bet == stake && deck_left == 20 - count && !player.count && !dealer.count && chips_goal == after));
     assert(best >= after && save_load(SAVE_CHIPS_BEST) <= best);
@@ -127,7 +130,7 @@ static void test_rounds(void) {
 static int leave_after;
 static uint8_t mash(void) {
   assert(chips >= 0 && deck_left >= 0 && player.count <= MAX_HAND && dealer.count <= MAX_HAND);
-  if (--leave_after <= 0) return BTN_MENU;
+  if (--leave_after <= 0) return held_now = BTN_MENU;
   return ms / 20 % 7 ? 0 : 1 << (1 + ms / 140 * 7 % 4);
 }
 
@@ -155,7 +158,8 @@ void test_blackjack(void) {
     int length = leave_after = 1 + i * i * 4;
     uint32_t start = ms;
     blackjack_run();
-    assert(ms - start < (length + 3) * 20u); // MENU works at once
+    held_now = 0;
+    assert(ms - start < (length + 3) * 20u + 1000); // holding MENU always works
   }
   pilot = 0;
 

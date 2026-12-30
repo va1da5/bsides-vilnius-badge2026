@@ -82,15 +82,17 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 ## Playing
 
 - **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
+- **MENU in the four games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
+  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
-  to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). MENU leaves; the level you reached is saved.
+  to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). The level you reached is saved.
   Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring
   (slip in through the opening, avoid the pit, leave by another corner), 4 a turnstile (ride it round); from 7 on,
   levels mix everything.
 - **Bunny Run**: the four arrows hop forward, back, left and right; one point per new row, five per carrot. Dodge cars, ride logs across rivers,
   cross trenches on the junk floating in them, pass fences through their holes. Railway lights flash
   about a second before a fast train fills the row. Lily pads sink a second after you land. A fox runs at you if you stay on its row. Staying on grass, a trench or a pond too long
-  brings the eagle: move on to a new row, a road, a track or a log. Cars get faster and gaps smaller the farther you go. MENU leaves.
+  brings the eagle: move on to a new row, a road, a track or a log. Cars get faster and gaps smaller the farther you go.
   Farther on: sideways hops on ice slide until a rock stops them; hops in a swamp take twice as long; geysers bubble before they
   erupt; a drawbridge blinks before it rises; some logs are crocodiles (stay off the jaws); tractors drop hay bales; police cars
   race down empty-looking lanes; gusts of wind push you one column; and every 100 rows night falls for 40 rows.
@@ -102,7 +104,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 - **Moon Cave**: sink as deep as you can into an endless cave. UP fires the left thruster (up and to the right), RIGHT the right one (up and to
   the left), both lift straight up. Artifacts score, but each one makes the ship heavier; land on a pad to bank them (5 x n x n points for n artifacts)
   and refuel. A new pad also repairs one hull. Touch rock gently: a fast hit costs one of 3 hull points, like most creatures. Laser gates are harmless
-  while green or flickering. Lure the sentinel's missiles into its eye, and outrun the worm. The best score survives power off. MENU leaves.
+  while green or flickering. Lure the sentinel's missiles into its eye, and outrun the worm. The best score survives power off.
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow

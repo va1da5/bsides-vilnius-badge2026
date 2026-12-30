@@ -75,7 +75,7 @@ int badge_battery(bool *charging) { *charging = fake_charging; return fake_mv; }
 void badge_init(void) {}
 uint32_t badge_ms(void) { return ms; }
 static uint32_t up_from, up_to; // UP is held between these times
-uint8_t badge_buttons(void) { return held_now | (ms >= up_from && ms < up_to ? BTN_UP : 0); }
+uint8_t badge_buttons(void) { return held_now | (ms >= up_from && ms < up_to ? BTN_UP : 0) | (ms >= menu_at ? BTN_MENU : 0); }
 uint8_t badge_frame(void) {
   lcd_flush();
   uint8_t before = badge_buttons();
@@ -325,6 +325,49 @@ static void test_battery(void) {
   assert(!battery_mv);
 }
 
+// --- MENU held between some times, and an arrow pressed at another ---
+static uint32_t press[4], arrow_at;
+static uint8_t hold_menu(void) {
+  uint8_t before = held_now;
+  held_now = (ms >= press[0] && ms < press[1]) || (ms >= press[2] && ms < press[3]) ? BTN_MENU : 0;
+  if (ms == press[0] + 300) save("build/pause_filling.ppm");
+  if (ms == press[1] + 100) save("build/paused.ppm");
+  if (ms == press[1] - 40) save("build/pause_exit.ppm");
+  return (held_now & ~before) | (ms == arrow_at ? BTN_UP : 0);
+}
+
+// Plays frames until play_frame() returns something. Returns it, and in *took how long that was on both clocks.
+static uint8_t hold(int down, int again, int again_down, int arrow, int *took, int *played) {
+  static uint16_t before[LCD_H][LCD_W];
+  uint32_t start = ms, clock = play_ms();
+  uint8_t got;
+  press[0] = ms + 40;
+  press[1] = press[0] + down;
+  press[2] = ms + again;
+  press[3] = press[2] + again_down;
+  arrow_at = arrow ? ms + arrow : 0;
+  memcpy(before, fb, sizeof fb);
+  pilot = hold_menu;
+  for (int i = 0; !(got = play_frame()) && i < 500 && !(arrow && ms >= arrow_at); i++) {}
+  pilot = 0;
+  held_now = 0;
+  assert(!memcmp(before, fb, sizeof fb)); // the panel is gone
+  *took = ms - start;
+  *played = play_ms() - clock;
+  return got;
+}
+
+static void test_pause(void) {
+  int took, played;
+  menu_draw(0, 3000);
+  assert(hold(100, 0, 0, 0, &took, &played) == BTN_MENU && took <= 160 && played == 40); // a click
+  assert(hold(400, 0, 0, 0, &took, &played) == BTN_MENU && took <= 460);                 // let go too early to pause
+  assert(hold(3000, 0, 0, 0, &took, &played) == BTN_EXIT && took == 1040 && played == 40);
+  assert(hold(700, 0, 0, 9000, &took, &played) == 0 && took == 9000 && played == 40);   // paused until the arrow
+  assert(hold(700, 5000, 200, 9000, &took, &played) == 0 && took == 9000);              // a click does not end the pause
+  assert(hold(700, 5000, 3000, 0, &took, &played) == BTN_EXIT && took <= 5000 + 540);   // paused, then left
+}
+
 static void test_scenes(void) {
   for (int t = 0; t < 5000; t += 20) {
     splash_draw(t);
@@ -366,7 +409,9 @@ static void test_scenes(void) {
   save("build/won.ppm");
   pressed_now = BTN_MENU;
   assert(!level_won(9, 2, 83, true));
-  maze_run(); // MENU leaves the game
+  held_now = BTN_MENU;
+  maze_run(); // holding MENU leaves the game
+  held_now = 0;
   reached = 9;
   assert(choose_level() == 0);
   save("build/maze_choice.ppm");
@@ -423,6 +468,7 @@ int main(void) {
   test_flat_is_level();
   test_relevel();
   test_battery();
+  test_pause();
   test_scenes();
   test_bunny();
   test_blackjack();

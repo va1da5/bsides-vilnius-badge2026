@@ -190,7 +190,7 @@ static uint8_t player(void) {
     return BTN_UP;
   }
   held_now = g.dead ? 0 : autopilot(90); // too fast to live long
-  return phase == 2 && g.time > 1 ? BTN_MENU : 0;
+  return phase == 2 && g.time > 1 ? (held_now = BTN_MENU) : 0;
 }
 
 static void test_flow(void) {

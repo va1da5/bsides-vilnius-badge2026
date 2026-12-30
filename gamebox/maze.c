@@ -481,7 +481,7 @@ static void fall_animation(void) {
   int hx = hole[fell_into].x, hy = hole[fell_into].y;
   for (int i = 0; i <= 24; i++) {
     move_world(0.02f);
-    draw_scene(badge_ms(), bx + (hx - bx) * i / 24, by + (hy - by) * i / 24, i < 24 ? BALL_R - i / 4 : 0);
+    draw_scene(play_ms(), bx + (hx - bx) * i / 24, by + (hy - by) * i / 24, i < 24 ? BALL_R - i / 4 : 0);
     leds_all(40 - i, 0, 0);
     badge_frame();
   }
@@ -493,7 +493,7 @@ static void break_animation(void) {
   for (int i = 0; i <= 30; i++) {
     lcd_restore(x - 44, y - 44 < 16 ? 16 : y - 44, 89, y - 44 < 16 ? y + 29 : 89);
     move_world(0.02f);
-    draw_scene(badge_ms(), x, y, 0);
+    draw_scene(play_ms(), x, y, 0);
     for (int k = 0; k < 14 && i < 30; k++) {
       float far = i * (0.7f + k % 4 * 0.2f);
       int size = 4 - i / 9, py = y + far * sinf(k * 0.45f);
@@ -548,13 +548,13 @@ static bool play_level(int level) {
   // Draw the maze column by column.
   for (int x = 0; x < LCD_W; x += 8) {
     draw_floor(x, 8);
-    if (badge_frame() & BTN_MENU) return false;
+    if (play_frame() & BTN_EXIT) return false;
   }
 
-  uint32_t begin = badge_ms(), last = begin;
+  uint32_t begin = play_ms(), last = begin;
   float fx = 0, fy = 0; // smoothed tilt
   while (1) {
-    uint32_t now = badge_ms();
+    uint32_t now = play_ms();
     float dt = fminf((now - last) / 1000.0f, 0.05f);
     last = now;
     bool imu_ok = badge_tilt(&tilt_x, &tilt_y);
@@ -572,8 +572,8 @@ static bool play_level(int level) {
       hud(level, falls, s);
       shown_second = seconds;
     }
-    uint8_t pressed = badge_frame();
-    if (pressed & BTN_MENU) return false;
+    uint8_t pressed = play_frame();
+    if (pressed & BTN_EXIT) return false;
     // Holding an arrow for a second makes the current angle "level". A tap must not: thumbs brush the buttons.
     if (pressed) { held = true; held_from = now; }
     if (!(badge_buttons() & ~BTN_MENU)) held = false;
@@ -591,7 +591,7 @@ static bool play_level(int level) {
       else break_animation();
       ball_to_start();
       leds_all(glow[0], glow[1], glow[2]);
-      last = badge_ms();
+      last = play_ms();
     }
     if (result == WON) {
       reached = level + 1;

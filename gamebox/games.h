@@ -14,6 +14,11 @@ typedef enum { SAVE_BUNNY, SAVE_MAZE, SAVE_CHIPS, SAVE_CHIPS_BEST, SAVE_MOON, SA
 int save_load(save_t what); // 0 if none was saved
 bool save_store(save_t what, int value);
 
+// For use while a game is being played, instead of badge_frame() and badge_ms(). Holding MENU pauses, then leaves.
+#define BTN_EXIT 32       // play_frame() returns this when the player leaves, BTN_MENU after a mere click
+uint8_t play_frame(void);
+uint32_t play_ms(void);   // stands still during a pause
+
 extern uint32_t rng; // seed of rnd(), never 0
 int rnd(int n);       // 0 to n - 1
 void leds_rainbow(int phase);

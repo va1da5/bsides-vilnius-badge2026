@@ -909,9 +909,9 @@ static bool play(void) {
   float after = 0;
   rng = badge_ms() | 1;
   new_game();
-  uint32_t last = badge_ms();
+  uint32_t last = play_ms();
   while (after < 1.3f) {
-    uint32_t t = badge_ms();
+    uint32_t t = play_ms();
     float dt = fminf((t - last) / 1000.0f, 0.1f);
     last = t;
     if (b.fate) after += dt;
@@ -943,9 +943,9 @@ static bool play(void) {
     else if (danger) leds_all(blink ? 40 : 0, 0, blink ? 0 : 40); // police
     else if (night) leds_all(0, 1, 6);
     else leds_all(0, 8, 2);
-    uint8_t pressed = badge_frame();
-    if (pressed & BTN_MENU) return false;
-    if (pressed) queued = pressed;
+    uint8_t pressed = play_frame();
+    if (pressed & BTN_EXIT) return false;
+    if (pressed & ~BTN_MENU) queued = pressed;
   }
   bool record = score() > best;
   if (record) best = score();

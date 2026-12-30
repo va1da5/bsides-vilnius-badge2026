@@ -494,7 +494,7 @@ static void draw_bubble(const char *line) {
 
 // ---- The game's state ----
 
-static bool quit; // MENU was pressed: every loop below ends at once
+static bool quit; // MENU was held: every loop below ends at once
 static bool busy; // an animation runs, so the arrows speed it up
 static bool fast;
 static int game_ms;
@@ -642,8 +642,8 @@ static uint8_t frame(void) {
   if (quit) return 0; // the animations left over end without drawing
   draw();
   light_up();
-  uint8_t pressed = badge_frame();
-  uint32_t now = badge_ms();
+  uint8_t pressed = play_frame();
+  uint32_t now = play_ms();
   int dt = (now - last_ms > 60 ? 60 : now - last_ms) * (fast ? 4 : 1), kept = 0;
   last_ms = now;
   game_ms += dt;
@@ -654,7 +654,7 @@ static uint8_t frame(void) {
     if (confetti[i].y < LCD_H) confetti[kept++] = confetti[i];
   }
   confetti_left = kept;
-  if (pressed & BTN_MENU) quit = true;
+  if (pressed & BTN_EXIT) quit = true;
   if (busy && pressed) fast = true;
   return pressed;
 }
@@ -967,7 +967,7 @@ static void sit_down(void) {
   banner = 0;
   shake_at = 0;
   draw_table();
-  last_ms = badge_ms();
+  last_ms = play_ms();
 }
 
 void blackjack_run(void) {

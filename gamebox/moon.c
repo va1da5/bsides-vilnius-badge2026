@@ -1083,16 +1083,16 @@ static bool results(bool record) {
 
 // True when the ship is lost, false when the player leaves.
 static bool play(void) {
-  uint32_t last = badge_ms(), owed = 0;
+  uint32_t last = play_ms(), owed = 0;
   while (g.dead_for < 1.5f) {
-    uint32_t now = badge_ms();
+    uint32_t now = play_ms();
     owed += now - last < 100 ? now - last : 100;
     last = now;
     uint8_t held = badge_buttons();
     for (; owed >= STEP_MS; owed -= STEP_MS) step(held & LEFT_THRUSTER, held & RIGHT_THRUSTER);
     draw();
     draw_leds();
-    if (badge_frame() & BTN_MENU) return false;
+    if (play_frame() & BTN_EXIT) return false;
   }
   return true;
 }
