@@ -249,6 +249,27 @@ static int explore(uint32_t seed, int goal) {
   return front_row;
 }
 
+// Once all hay is dropped, every tractor lane must still have a way from the row before it to the row behind it.
+static void test_hay(void) {
+  int fenced = 0;
+  rng = 3;
+  new_game();
+  while (made < 300000) {
+    int first = made;
+    add_section();
+    for (int r = first; r < made; r++) {
+      const row_t *l = row_at(r), *next = row_at(r + 1);
+      if (l->traffic != TRACTOR) continue;
+      assert(next->traffic != TRACTOR); // two in a row could trap the bunny between their bales
+      uint16_t reach = l->open & (l->fence ? l->holes : ALL);
+      for (int i = 0; i < 2 * EDGE; i++) reach |= (reach << 1 | reach >> 1) & l->open;
+      assert(reach & (next->fence ? next->holes : ALL));
+      fenced += l->fence || next->fence;
+    }
+  }
+  assert(fenced > 200);
+}
+
 static void test_views(void) {
   rng = 7;
   new_game();
@@ -332,6 +353,7 @@ static void test_views(void) {
 void test_bunny(void) {
   test_saving();
   test_rules();
+  test_hay();
   test_views();
   for (int seed = 1; seed <= 40; seed++) {
     int reached = explore(seed * 7919, START + 400);

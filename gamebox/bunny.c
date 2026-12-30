@@ -111,9 +111,12 @@ static uint16_t random_columns(int n) {
   return mask;
 }
 
+// Fences the row just added.
 static void add_fence(row_t *l) {
+  uint16_t ways = l->open & row_at(made - 2)->open; // columns free of hay on both sides; roads have 2+ lanes, so no hay has two fences
   l->fence = true;
   l->holes = random_columns(hardness(made) < 0.4f ? 4 : 3);
+  if (!(l->holes & ways)) l->holes |= ways & -ways; // one more hole, where hay cannot block it
 }
 
 static void fill_lane(row_t *l, float speed, bool left) {
@@ -162,6 +165,7 @@ static void add_section(void) {
     for (int i = 0, lanes = 2 + rnd(2 + (int)(3 * hard)); i < lanes; i++) {
       row_t *l = add_row(ROAD);
       int special = made > START + 15 ? rnd(12) : 2;
+      if (special == 1 && row_at(made - 2)->traffic == TRACTOR) special = 2; // the hay of two in a row could leave no way
       if (special < 2) special_lane(l, special ? TRACTOR : POLICE);
       else fill_lane(l, CAR_SPEED + CAR_SPEED_UP * hard, rnd(2));
       if (i == 0 && !row_at(made - 2)->fox && !rnd(4)) add_fence(l);

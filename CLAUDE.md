@@ -86,7 +86,8 @@ STM32H563RIT6: Cortex-M33 with FPU, 2 MB flash, 640 KB RAM. The code runs it at 
 - In Tilt Maze flat is always level; the user disliked automatic calibration to the holding angle. Holding an arrow for a second re-levels;
   a tap used to, and accidental taps made the ball pull to one side for the rest of the session.
 - Bunny Run feel is set by the defines at the top of `bunny.c`; `make check` proves that 40 random worlds can be crossed for
-  400 rows with one move per 0.3 s. Neighbouring river lanes must drift in opposite directions, and fences never follow water or a fox's row.
+  400 rows with one move per 0.3 s. Neighbouring river lanes must drift in opposite directions, fences never follow water or a fox's row,
+  and a fence next to a tractor lane keeps a hole that hay cannot block (`add_fence()`; tractors never drive in neighbouring lanes).
   Anything that reacts to the bunny (fox, sinking pad) keeps its state in `b`, not in the rows: the test explores many bunnies in one world.
   Everything on a timer (geyser, bridge, bales, wind) is computed from `now`. In a row, `open` = columns to stand on,
   `holes` = fence holes or geyser vents. Colours go through `shade()` (haze and night); use `light()` for things that glow.
