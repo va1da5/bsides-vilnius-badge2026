@@ -2,6 +2,7 @@
 #include "badge.h"
 #include "games.h"
 #include "lcd.h"
+#include <stdlib.h>
 #include <string.h>
 
 #define WHITE RGB(255, 255, 255)
@@ -183,12 +184,40 @@ static const struct {
 };
 #define GAME_COUNT ((int)(sizeof games / sizeof *games))
 
+static int battery_mv; // 0 = unknown
+static bool charging;
+
+static void battery_update(void) {
+  int mv = badge_battery(&charging);
+  if (!mv || abs(mv - battery_mv) > 30) battery_mv = mv; // noise must not make the bars flicker
+}
+
+// Voltage only hints at the charge left, so four bars rather than a percentage. It reads high while charging.
+static int battery_bars(int mv) { return (mv >= 3550) + (mv >= 3700) + (mv >= 3800) + (mv >= 3950); }
+
+static void battery_icon(int x, int y) {
+  if (!battery_mv) return;
+  int bars = battery_bars(battery_mv);
+  uint16_t frame = bars || charging ? WHITE : RGB(255, 60, 60);
+  lcd_fill(x, y, 26, 14, frame);
+  lcd_fill(x + 26, y + 4, 3, 6, frame);
+  lcd_fill(x + 2, y + 2, 22, 10, RGB(20, 0, 40));
+  for (int i = 0; i < bars; i++) lcd_fill(x + 3 + i * 5, y + 3, 4, 8, bars > 1 ? RGB(80, 220, 100) : RGB(255, 170, 40));
+  if (!charging) return;
+  for (int edge = 1; edge >= 0; edge--) // lightning bolt with a dark outline
+    for (int i = 0; i < 12; i++) {
+      int left = i < 7 ? 14 - i : 18 - i, width = i < 5 ? 4 : i < 7 ? 9 - (i - 5) : 12 - i;
+      lcd_fill(x + left - edge, y + 1 + i - edge, width + 2 * edge, 1 + 2 * edge, edge ? RGB(20, 0, 40) : RGB(255, 240, 60));
+    }
+}
+
 static void menu_draw(int selected, int t) {
   static const char *const hints[5] = {0, "UP", "DOWN", 0, "PLAY"};
   for (int y = 0; y < LCD_H; y++) lcd_fill(0, y, LCD_W, 1, mix(RGB(10, 10, 50), RGB(70, 10, 90), y * 32 / LCD_H));
   stars(40, LCD_H, t);
   lcd_text_big(45, 12, 2, RGB(20, 0, 40), "CHOOSE A GAME");
   lcd_text_big(43, 10, 2, hue(t / 16, 150, 255), "CHOOSE A GAME");
+  battery_icon(284, 19);
   int first = selected ? selected - 1 : 0; // two cards fit
   for (int i = 0; i < GAME_COUNT; i++) lcd_disc(315, 108 + i * 12, i == selected ? 3 : 1, WHITE);
   for (int i = first; i < first + 2; i++) {
@@ -210,9 +239,13 @@ static void menu_draw(int selected, int t) {
 int main(void) {
   badge_init();
   splash();
-  int selected = 0;
+  int selected = 0, second = -1;
   while (1) {
     int t = badge_ms() % 1000000;
+    if (t / 1000 != second) {
+      second = t / 1000;
+      battery_update();
+    }
     menu_draw(selected, t);
     leds_rainbow(t / 12);
     uint8_t pressed = badge_frame();

@@ -24,7 +24,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 
 ## Playing
 
-- **Menu**: UP and DOWN choose, RIGHT plays.
+- **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
   to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). MENU leaves; the level you reached is saved.
   Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring

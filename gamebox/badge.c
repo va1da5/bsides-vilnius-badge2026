@@ -23,12 +23,14 @@ static uint8_t newly_pressed; // collected by SysTick, so slow frames miss nothi
 
 static void clocks_init(void);
 static void imu_probe(void);
+static void battery_init(void);
 
 void badge_init(void) {
   HAL_Init();
   clocks_init();
   MX_GPIO_Init();
   MX_GPDMA1_Init();
+  battery_init(); // before the cache is on: with it, reading the factory calibration is a HardFault
   MX_ICACHE_Init();
   MX_SPI1_Init();
   MX_SPI2_Init();
@@ -137,6 +139,44 @@ bool badge_air(int *temperature, int *humidity) {
   *temperature = lroundf(t * 10);
   *humidity = lroundf(h * 10);
   return true;
+}
+
+static ADC_HandleTypeDef adc = {.Instance = ADC1, .Init = {
+  .ClockPrescaler = ADC_CLOCK_ASYNC_DIV1, .Resolution = ADC_RESOLUTION_12B, .DataAlign = ADC_DATAALIGN_RIGHT,
+  .ScanConvMode = ADC_SCAN_DISABLE, .EOCSelection = ADC_EOC_SINGLE_CONV, .NbrOfConversion = 1,
+  .ExternalTrigConv = ADC_SOFTWARE_START, .ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE,
+  .SamplingMode = ADC_SAMPLING_MODE_NORMAL, .Overrun = ADC_OVR_DATA_PRESERVED}};
+static uint32_t vref_cal; // the internal reference as measured in the factory at 3.3 V
+static bool adc_ok;
+
+// Not the stock adc.c: that one needs DMA and samples too briefly for the internal reference.
+static void battery_init(void) {
+  GPIO_InitTypeDef gauge = {.Pin = BATTERY_GAUGE_Pin, .Mode = GPIO_MODE_ANALOG};
+  GPIO_InitTypeDef charge = {.Pin = BATTERY_CHARGE_Pin, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_PULLUP};
+  vref_cal = *VREFINT_CAL_ADDR;
+  __HAL_RCC_ADC_CLK_ENABLE();
+  HAL_GPIO_Init(BATTERY_GAUGE_GPIO_Port, &gauge);
+  HAL_GPIO_Init(BATTERY_CHARGE_GPIO_Port, &charge);
+  adc_ok = HAL_ADC_Init(&adc) == HAL_OK && HAL_ADCEx_Calibration_Start(&adc, ADC_SINGLE_ENDED) == HAL_OK;
+}
+
+static uint32_t adc_read(uint32_t channel) {
+  ADC_ChannelConfTypeDef config = {.Channel = channel, .Rank = ADC_REGULAR_RANK_1, .SamplingTime = ADC_SAMPLETIME_640CYCLES_5, // 20 us
+                                   .SingleDiff = ADC_SINGLE_ENDED, .OffsetNumber = ADC_OFFSET_NONE};
+  uint32_t value = 0;
+  if (HAL_ADC_ConfigChannel(&adc, &config) == HAL_OK && HAL_ADC_Start(&adc) == HAL_OK && HAL_ADC_PollForConversion(&adc, 2) == HAL_OK)
+    value = HAL_ADC_GetValue(&adc);
+  HAL_ADC_Stop(&adc);
+  return value;
+}
+
+// The divider (10k over 33k) is always on: MX_GPIO_Init leaves GAUGE_DISABLED low. It draws 0.1 mA.
+int badge_battery(bool *charging) {
+  *charging = HAL_GPIO_ReadPin(BATTERY_CHARGE_GPIO_Port, BATTERY_CHARGE_Pin) == GPIO_PIN_RESET;
+  uint32_t ref = adc_ok ? adc_read(ADC_CHANNEL_VREFINT) : 0;
+  if (!ref) return 0;
+  uint32_t supply = vref_cal * VREFINT_CAL_VREF / ref; // sags below 3.3 V when the battery is low
+  return supply * adc_read(ADC_CHANNEL_9) / 4095 * 43 / 33;
 }
 
 // Far behind the firmware, so `make flash` leaves it alone.

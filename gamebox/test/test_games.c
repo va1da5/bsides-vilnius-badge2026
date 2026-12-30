@@ -69,6 +69,9 @@ static uint32_t flat_from;
 uint32_t menu_at = UINT32_MAX;
 static uint16_t dist[LCD_H][LCD_W]; // steps to the goal for the ball's centre, 0 = blocked
 
+static int fake_mv;
+static bool fake_charging;
+int badge_battery(bool *charging) { *charging = fake_charging; return fake_mv; }
 void badge_init(void) {}
 uint32_t badge_ms(void) { return ms; }
 static uint32_t up_from, up_to; // UP is held between these times
@@ -301,6 +304,27 @@ static void test_relevel(void) {
   up_from = up_to = 0;
 }
 
+static void test_battery(void) {
+  static const struct { int mv, bars; bool charging; } cases[] = {{3400, 0, false}, {3600, 1, false}, {3750, 2, false}, {3850, 3, false}, {4150, 4, false}, {3900, 3, true}, {3400, 0, true}};
+  for (int i = 0; i < 7; i++) {
+    char path[32];
+    fake_mv = cases[i].mv;
+    fake_charging = cases[i].charging;
+    battery_update();
+    assert(battery_bars(battery_mv) == cases[i].bars && charging == cases[i].charging);
+    menu_draw(0, 3000);
+    lcd_flush();
+    snprintf(path, sizeof path, "build/battery%d.ppm", i);
+    save(path);
+  }
+  fake_mv = 3425; // noise is ignored, a failed reading is not
+  battery_update();
+  assert(battery_mv == 3400);
+  fake_mv = 0;
+  battery_update();
+  assert(!battery_mv);
+}
+
 static void test_scenes(void) {
   for (int t = 0; t < 5000; t += 20) {
     splash_draw(t);
@@ -398,6 +422,7 @@ int main(void) {
   assert(panel[200][5] == RGB(0, 255, 0));            // MENU seen, released
   test_flat_is_level();
   test_relevel();
+  test_battery();
   test_scenes();
   test_bunny();
   test_blackjack();

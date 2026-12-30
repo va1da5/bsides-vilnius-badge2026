@@ -25,6 +25,7 @@ void badge_backlight(int percent);
 void badge_leds(led_rgb_t leds[LED_COUNT]); // 0..6 = left side top to bottom, 7..13 = right side bottom to top
 bool badge_tilt(float *right, float *down); // in g, towards the screen's right and bottom edges
 bool badge_air(int *temperature, int *humidity); // in 0.1 C and 0.1 %; blocks for about 20 ms
+int badge_battery(bool *charging); // in mV, 0 if it cannot be read
 const imu_view_t *badge_imu(void);
 bool gravity_ok(const int acc[3]);
 
