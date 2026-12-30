@@ -5,6 +5,8 @@
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
 Moon Cave, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
+**Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
+
 ## Build
 
 There is one build, already optimised (`-O2`), so it is the release build. The ARM compiler runs in a container; your computer
@@ -37,30 +39,43 @@ Without a container, on Fedora: `sudo dnf install make gcc arm-none-eabi-gcc-cs 
 
 ## Load it onto the badge
 
-Run these in `gamebox/`. On macOS leave out `sudo`.
+You only need the file `gamebox.bin`: no source code, no compiler.
 
-1.  Start the badge in DFU (firmware update) mode: connect USB to the port marked "power+data", turn the badge off, hold the left-most
-    button and turn it on. The screen stays blank.
-2.  Check that the computer sees it. The list must contain `[0483:df11]`:
+1. Install dfu-util, the program that writes to the badge:
 
-        sudo dfu-util -l
+       sudo dnf install dfu-util       # Fedora
+       sudo apt install dfu-util       # Debian, Ubuntu
+       brew install dfu-util           # macOS, not tested; leave out "sudo" below
 
-    Nothing there? Repeat step 1, and try another cable: some only charge.
+2. Open a terminal in the folder with `gamebox.bin`:
 
-3.  Optional: save what is on your badge now. The repository already has a copy of the stock firmware, `stock-backup.bin`.
+       cd ~/Downloads      # downloaded from GitHub
+       cd build            # built it yourself, from gamebox/
 
-    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000:0x200000 -U my-badge.bin
+3. Start the badge in DFU (firmware update) mode: connect USB to the port marked "power+data", turn the badge off, hold the left-most
+   button and turn it on. The screen stays blank.
+4. Check that the computer sees it. The list must contain `[0483:df11]`:
 
-4.  Write the firmware (`sudo make flash` does the same):
+       sudo dfu-util -l
 
-    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D build/gamebox.bin
+   Nothing there? Repeat step 3, and try another cable: some only charge.
+5. Recommended the first time: save what is on your badge now, to be able to go back.
 
-5.  Turn the badge off and on. The welcome animation appears, then the menu.
+       sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000:0x200000 -U ~/my-badge.bin
 
-On Windows, [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) should do step 4: choose USB, connect, open
-`gamebox.bin`, set the start address to `0x08000000`, download. Not tested.
+6. Write the firmware. Do not change the address, and do not unplug the badge until it finishes:
 
-To go back to the stock firmware, write `stock-backup.bin` instead of `build/gamebox.bin` in step 4. Not tested yet; it also erases saved scores.
+       sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D gamebox.bin
+
+7. Turn the badge off and on. The welcome animation appears, then the menu.
+
+To update later, repeat steps 2 to 4, 6 and 7; saved scores stay.
+
+On Windows, [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) should do it without dfu-util: after step 3 choose
+USB, connect, open `gamebox.bin`, set the start address to `0x08000000`, download. Not tested.
+
+To go back, write `~/my-badge.bin` instead of `gamebox.bin` in step 6. No backup? Use [stock-backup.bin](stock-backup.bin), a copy of
+the stock firmware from another badge. Not tested yet; both also replace the saved scores.
 
 DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this way.
 
@@ -96,3 +111,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 - **Self test**: hold MENU for a second to leave.
 
 A blinking backlight is an error: slow means a peripheral failed, fast means the firmware crashed.
+
+## Licences
+
+`LICENSES.txt` has the licences of all code inside `gamebox.bin`. Publish it together with the binary.
