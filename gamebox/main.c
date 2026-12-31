@@ -223,12 +223,12 @@ static const struct {
   void (*icon)(int x, int y);
   void (*run)(void);
 } games[] = {
-  {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
-  {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
-  {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},
-  {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
   {"OWLWELL", "Burst the rolling seeds", owl_icon, owlwell_run},
+  {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
+  {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
+  {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},
+  {"TILT MAZE", "Roll it! Mind the holes", maze_icon, maze_run},
   {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };
@@ -262,16 +262,15 @@ static void battery_icon(int x, int y) {
 }
 
 static void menu_draw(int selected, int t) {
-  static const char *const hints[5] = {0, "UP", "DOWN", 0, "PLAY"};
+  static const char *const hints[5] = {[4] = "PLAY"};
   for (int y = 0; y < LCD_H; y++) lcd_fill(0, y, LCD_W, 1, mix(RGB(10, 10, 50), RGB(70, 10, 90), y * 32 / LCD_H));
   stars(40, LCD_H, t);
-  lcd_text_big(45, 12, 2, RGB(20, 0, 40), "CHOOSE A GAME");
-  lcd_text_big(43, 10, 2, hue(t / 16, 150, 255), "CHOOSE A GAME");
-  battery_icon(284, 19);
-  int first = selected ? selected - 1 : 0; // two cards fit
-  for (int i = 0; i < GAME_COUNT; i++) lcd_disc(315, 108 + i * 12, i == selected ? 3 : 1, WHITE);
-  for (int i = first; i < first + 2; i++) {
-    int x = 10, y = 58 + (i - first) * 76;
+  battery_icon(22, 222);
+  int first = selected ? selected - 1 : 0; // three cards fit
+  if (first > GAME_COUNT - 3) first = GAME_COUNT - 3;
+  for (int i = 0; i < GAME_COUNT; i++) lcd_disc(315, 67 + i * 12, i == selected ? 3 : 1, WHITE);
+  for (int i = first; i < first + 3; i++) {
+    int x = 10, y = 6 + (i - first) * 70;
     bool on = i == selected;
     if (on)
       for (int k = 0; k < 300; k += 10) { // rainbow frame running around the card
@@ -284,6 +283,10 @@ static void menu_draw(int selected, int t) {
     lcd_text_big(x + 68, y + 41, 1, on ? RGB(255, 220, 90) : RGB(120, 110, 150), games[i].about);
   }
   button_hints(hints, RGB(200, 200, 255));
+  for (int i = -6; i <= 6; i++) { // carets above UP and DOWN; the font has none that points down
+    lcd_fill(97 + i, 226 + abs(i), 2, 2, RGB(200, 200, 255));
+    lcd_fill(159 + i, 232 - abs(i), 2, 2, RGB(200, 200, 255));
+  }
 }
 
 int main(void) {

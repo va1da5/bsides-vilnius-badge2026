@@ -39,7 +39,7 @@ function* player() {
 
 const GAMES = readFileSync(`${__dirname}/../main.c`, 'utf8').match(/^ {2}\{"[^"]+", "[^"]+", \w+, \w+\},$/gm).map((line) => line.split('"')[1])
 let pictures = new Set(), saves = 0, screen
-const in_menu = () => GAMES.every((_, i) => screen[(108 + i * 12) * 320 + 315] === 0xffff) // its column of dots
+const in_menu = () => GAMES.every((_, i) => screen[(67 + i * 12) * 320 + 315] === 0xffff) // its column of dots
 const play = player()
 
 globalThis.badge = {
