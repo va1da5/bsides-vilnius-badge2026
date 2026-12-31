@@ -16,6 +16,7 @@ void test_bunny(void); // in test_bunny.c
 void test_blackjack(void); // in test_blackjack.c
 void test_moon(void);  // in test_moon.c
 void test_hover(void); // in test_hover.c
+void test_owlwell(void); // in test_owlwell.c
 void test_room(void);  // in test_room.c
 
 void save(const char *path) {
@@ -55,6 +56,7 @@ uint8_t badge_frame(void) {
 int backlight = 100, led_peak, led_jump; // the brightest LED value and the biggest change so far
 uint8_t badge_idle(uint32_t delay) {
   ms += delay;
+  if (pilot) return pilot();
   return ms >= menu_at ? BTN_MENU : pressed_now;
 }
 void badge_backlight(int percent) { backlight = percent; }
@@ -443,6 +445,7 @@ int main(void) {
   test_blackjack();
   test_moon();
   test_hover();
+  test_owlwell();
   test_room();
   test_shaking();
   test_mazes();

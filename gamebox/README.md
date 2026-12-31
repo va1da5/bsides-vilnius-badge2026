@@ -3,7 +3,7 @@
 > **Disclaimer**: This was mostly made with Claude Code.
 
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
-Moon Cave, Hover Havoc, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
+Moon Cave, Hover Havoc, Owlwell, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
 
@@ -31,7 +31,7 @@ only needs Git, Podman and dfu-util. The first build needs internet access: it d
 
    podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox badge-toolchain make -j8
 
-The result is `build/gamebox.bin`, about 200 KB. Compiler warnings about `imu.c` and `_close`, `_read` and similar are harmless.
+The result is `build/gamebox.bin`, about 250 KB. Compiler warnings about `imu.c` and `_close`, `_read` and similar are harmless.
 After changing the code, repeat only step 4.
 
 Without a container, on Fedora: `sudo dnf install make gcc arm-none-eabi-gcc-cs arm-none-eabi-newlib`, then `make`.
@@ -129,7 +129,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 
 - **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
 - **MENU in the games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
-  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves.
+  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves. Owlwell has its own pause menu instead.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
   to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). The level you reached is saved.
   Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring
@@ -156,6 +156,10 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   tracks in a row with ever faster rivals, and only the top 3 goes on. Press RIGHT just as the third light turns green for a rocket start. Coins, overtaking, hits and jumps score,
   and a row of them multiplies the points up to five times; leaving the road or a bump ends that. When the LEDs flash red a comet is coming: jump at "JUMP NOW!",
   or use SHIELD or PULSE. The best score of each track and car survives power off.
+- **Owlwell**: a stone owl bursts seeds that roll towards a well. LEFT and RIGHT turn it, UP fires, DOWN swaps
+  its two seeds. Three or more touching seeds of a colour burst; if the seeds on both sides of a gap match, it closes and may burst again as a combo. Fill the bar,
+  then clear what is left. Burst marked seeds for Rewind, Slow, Focus or Blast, hit coins, and thread gaps for extra points. MENU opens a pause menu, where LEFT restarts the level.
+  24 levels, and on the map DOWN switches to Endless. Progress and scores survive power off. How it works: [OWLWELL.md](OWLWELL.md).
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow

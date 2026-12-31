@@ -19,15 +19,17 @@ EM_JS(double, page_tilt, (int axis), { return badge.tilt()[axis]; })
 EM_JS(int, page_air, (int what), { return badge.air(what); }) // -1000 = no answer
 EM_JS(int, page_battery, (void), { return badge.battery(); })
 EM_JS(int, page_charging, (void), { return badge.charging(); })
-EM_JS(void, page_load, (uint32_t *words, int count), { HEAPU32.set(badge.load().slice(0, count), words >> 2); })
+// Older pages kept only the last sector.
+EM_JS(void, page_load, (uint32_t *words, int count), { const saved = badge.load().slice(0, count); HEAPU32.set(saved, (words >> 2) + count - saved.length); })
 EM_JS(void, page_save, (const uint32_t *words, int count), { badge.save(Array.from(HEAPU32.subarray(words >> 2, (words >> 2) + count))); })
 EM_JS(int, page_wants, (const char *name), { return badge.wants(UTF8ToString(name)); })
 
-static uint32_t flash[FLASH_SLOTS * 4];
+#define FLASH_WORDS (2 * FLASH_SLOTS * 4)
+static uint32_t flash[FLASH_WORDS];
 
 void badge_init(void) {
   memset(flash, 0xFF, sizeof flash);
-  page_load(flash, FLASH_SLOTS * 4);
+  page_load(flash, FLASH_WORDS);
   lcd_init();
 }
 
@@ -97,13 +99,13 @@ bool badge_flash_write(int slot, const uint32_t words[4]) {
   for (int i = 0; i < 4; i++)
     if (flash[slot * 4 + i] != UINT32_MAX) return false; // like the chip: one write per erase
   memcpy(&flash[slot * 4], words, 16);
-  page_save(flash, FLASH_SLOTS * 4);
+  page_save(flash, FLASH_WORDS);
   return true;
 }
 
-bool badge_flash_erase(void) {
-  memset(flash, 0xFF, sizeof flash);
-  page_save(flash, FLASH_SLOTS * 4);
+bool badge_flash_erase(int sector) {
+  memset(&flash[sector * FLASH_SLOTS * 4], 0xFF, FLASH_SLOTS * 16);
+  page_save(flash, FLASH_WORDS);
   return true;
 }
 

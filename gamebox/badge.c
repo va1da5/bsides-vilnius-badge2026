@@ -187,7 +187,7 @@ int badge_battery(bool *charging) {
 }
 
 // Far behind the firmware, so `make flash` leaves it alone.
-#define SAVE_ADDRESS (FLASH_BASE + 0x1FE000)
+#define SAVE_ADDRESS (FLASH_BASE + 0x1FC000)
 
 const uint32_t *badge_flash(void) { return (const uint32_t *)SAVE_ADDRESS; }
 
@@ -200,8 +200,8 @@ bool badge_flash_write(int slot, const uint32_t words[4]) {
   return ok;
 }
 
-bool badge_flash_erase(void) {
-  FLASH_EraseInitTypeDef erase = {.TypeErase = FLASH_TYPEERASE_SECTORS, .Banks = FLASH_BANK_2, .Sector = 127, .NbSectors = 1};
+bool badge_flash_erase(int sector) {
+  FLASH_EraseInitTypeDef erase = {.TypeErase = FLASH_TYPEERASE_SECTORS, .Banks = FLASH_BANK_2, .Sector = 126 + sector, .NbSectors = 1};
   uint32_t failed;
   HAL_ICACHE_Disable();
   HAL_FLASH_Unlock();

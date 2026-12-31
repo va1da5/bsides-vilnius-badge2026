@@ -168,6 +168,39 @@ static void hover_icon(int x, int y) {
   }
 }
 
+static void dot(int cx, int cy, int r, uint16_t color) { // rounder than lcd_disc(), which has a point on each side
+  for (int y = -r; y <= r; y++)
+    for (int x = -r; x <= r; x++)
+      if (x * x + y * y <= r * r + r / 2) lcd_pixel(cx + x, cy + y, color);
+}
+
+static void owl_icon(int x, int y) { // the title's sun wheel
+  static const uint16_t seeds[] = {RGB(255, 190, 40), RGB(56, 176, 248), RGB(240, 72, 60), RGB(84, 208, 76), RGB(160, 88, 236)};
+  static const int8_t ring[5][2] = {{0, -18}, {10, -15}, {17, -6}, {17, 5}, {11, 14}}; // half of the seeds
+  const uint16_t stone = RGB(130, 146, 176), brass = RGB(226, 168, 76), dark = RGB(20, 24, 38);
+  lcd_fill(x, y, 46, 46, RGB(24, 30, 52));
+  dot(x + 23, y + 23, 22, RGB(144, 157, 184));
+  dot(x + 23, y + 23, 21, RGB(86, 97, 120));
+  for (int i = 0; i < 9; i++) dot(x + 23 + (i < 5 ? ring[i][0] : -ring[i - 4][0]), y + 23 + ring[i < 5 ? i : i - 4][1], 3, seeds[i * 3 % 5]);
+  dot(x + 23, y + 23, 15, RGB(144, 157, 184));
+  dot(x + 23, y + 23, 14, dark);
+  lcd_fill(x + 12, y + 18, 23, 12, stone); // the face, in steps
+  lcd_fill(x + 14, y + 29, 19, 4, stone);
+  lcd_fill(x + 18, y + 32, 11, 3, stone);
+  lcd_fill(x + 21, y + 17, 5, 4, brass);
+  for (int i = 0; i < 2; i++) {
+    lcd_fill(x + (i ? 30 : 12), y + 12, 5, 8, stone);
+    lcd_fill(x + (i ? 32 : 13), y + 13, 2, 5, brass);
+    dot(x + 17 + i * 12, y + 23, 6, dark);
+    dot(x + 17 + i * 12, y + 23, 5, RGB(204, 214, 236));
+    dot(x + 17 + i * 12, y + 23, 4, RGB(255, 192, 72));
+    dot(x + 17 + i * 12, y + 23, 2, dark);
+    lcd_pixel(x + 16 + i * 12, y + 22, WHITE);
+  }
+  for (int i = 0; i < 6; i++) lcd_fill(x + 21 + i / 2, y + 24 + i, 5 - i / 2 * 2, 1, brass);
+  lcd_fill(x + 19, y + 32, 9, 1, brass);
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -195,6 +228,7 @@ static const struct {
   {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
   {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},
   {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
+  {"OWLWELL", "Burst the rolling seeds", owl_icon, owlwell_run},
   {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };

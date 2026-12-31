@@ -29,8 +29,8 @@ int badge_battery(bool *charging); // in mV, 0 if it cannot be read
 const imu_view_t *badge_imu(void);
 bool gravity_ok(const int acc[3]);
 
-// The last flash sector, for data that survives power off: slots of four words, each written once between erases.
-#define FLASH_SLOTS 512
+// The last two flash sectors, for data that survives power off: slots of four words, each written once between erases.
+#define FLASH_SLOTS 512 // per sector; sector 1 follows sector 0
 const uint32_t *badge_flash(void);
 bool badge_flash_write(int slot, const uint32_t words[4]);
-bool badge_flash_erase(void);
+bool badge_flash_erase(int sector);

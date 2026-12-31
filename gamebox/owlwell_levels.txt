@@ -1,0 +1,571 @@
+# Owlwell's levels. Built into the firmware as they are; owlwell.c reads them when a level starts.
+#   chapter NAME            applies to the levels below it
+#   level NAME              the first one is the title screen
+#   star X Y                its place on the star map
+#   rules COLOURS SPEED GOAL SECONDS     speed in pixels per second; beating the seconds earns a bonus
+#   owl X Y
+#   track                   starts a track; its last point is the well. The curve passes through all of its points:
+#   at X Y
+#   spiral CX CY  RX RY ANGLE  RX RY ANGLE     from one pair of radii and angle to another; 0 = right, 90 = down
+#   tunnel FROM TO          pixels along the track
+# The screen is 320 x 240 and the playfield starts at y = 18. `make check` tests lengths, bends and distances.
+
+level TITLE
+owl 160 150
+rules 6 12 1 0
+track
+spiral 160 150 77 77 130 77 77 410
+
+chapter THE MOON FLOOR
+
+level FIRST LIGHT
+star 34 150
+rules 4 12 1000 70
+owl 160 128
+track
+at -12 36
+at 70 36
+spiral 160 128 134 92 -80 75 50 535
+
+level LOW STEPS
+star 74 96
+rules 4 12 1130 75
+owl 170 206
+track
+at 332 40
+at 200 40
+at 64 40
+spiral 60 62 22 22 -110 22 22 -250
+at 64 84
+at 160 84
+at 256 84
+spiral 260 106 22 22 -70 22 22 70
+at 256 128
+at 160 128
+at 64 128
+spiral 60 150 22 22 -110 22 22 -250
+at 64 172
+at 104 172
+
+level SLOW TIDE
+star 116 140
+rules 4 13 1260 75
+owl 160 132
+track
+at 332 226
+at 250 226
+spiral 160 130 140 96 80 80 50 720
+
+level THE BASIN
+star 150 72
+rules 4 13 1390 80
+owl 160 106
+track
+at 28 0
+at 28 60
+at 28 110
+spiral 160 116 132 108 175 132 108 5
+at 292 110
+at 292 70
+spiral 270 60 22 22 0 22 22 -180
+at 248 80
+spiral 160 108 88 72 5 88 72 175
+at 72 80
+spiral 94 58 22 22 180 22 22 300
+
+level LONG SHADOW
+star 182 120
+rules 4 14 1520 85
+owl 218 130
+track
+at 32 0
+at 32 60
+at 32 130
+at 32 196
+spiral 54 202 22 22 170 22 22 10
+at 76 196
+at 76 130
+at 76 66
+spiral 98 62 22 22 190 22 22 350
+at 120 66
+at 120 130
+at 120 192
+at 134 218
+at 170 226
+at 230 226
+at 280 218
+at 300 190
+at 300 130
+at 300 70
+at 282 42
+at 240 36
+at 190 44
+
+level TWO MOONS
+star 170 180
+rules 4 12 1650 95
+owl 160 129
+track
+at -12 34
+at 70 34
+spiral 160 129 144 95 -85 74 40 382
+track
+at 332 224
+at 250 224
+spiral 160 129 144 95 95 74 40 562
+
+chapter THE BRASS SKY
+
+level OUTER ORBIT
+star 36 70
+rules 5 15 1780 90
+owl 160 130
+track
+at 332 36
+at 250 36
+spiral 160 130 142 95 -100 76 50 -725
+
+level PENDULUM
+star 84 52
+rules 5 15 1910 90
+owl 166 136
+track
+at 332 46
+at 240 38
+at 150 36
+at 76 38
+at 30 62
+at 36 102
+at 78 112
+at 132 92
+at 190 78
+at 250 84
+at 294 116
+at 302 164
+at 276 208
+at 220 224
+at 120 224
+at 50 216
+at 22 186
+at 34 154
+at 78 156
+
+level HOURGLASS
+star 60 120
+rules 5 16 2040 90
+owl 170 176
+track
+at -12 40
+at 50 44
+at 108 66
+at 160 94
+at 212 122
+at 258 138
+at 296 118
+at 300 72
+at 266 44
+at 212 58
+at 160 94
+at 108 126
+at 50 138
+at 20 172
+at 34 214
+at 90 226
+at 170 226
+at 240 222
+at 282 190
+
+level THE KNOT
+star 116 170
+rules 5 16 2170 100
+owl 188 122
+track
+at -12 36
+at 60 34
+at 140 32
+at 224 40
+at 284 76
+at 300 130
+at 280 186
+at 216 218
+at 150 204
+at 110 164
+at 84 112
+at 54 78
+at 24 104
+at 18 160
+at 44 206
+at 88 196
+at 116 146
+at 140 92
+at 186 62
+at 236 76
+at 254 124
+at 232 168
+
+level GEAR TEETH
+star 168 130
+rules 5 17 2300 110
+owl 150 130
+track
+at 332 34
+at 200 34
+at 50 34
+spiral 44 54 20 20 -110 20 20 -250
+at 50 74
+at 140 74
+at 240 74
+at 284 90
+at 300 130
+at 284 170
+at 240 186
+at 140 186
+at 50 186
+spiral 44 206 20 20 -110 20 20 -250
+at 50 226
+at 160 226
+at 260 224
+
+level DOUBLE STAR
+star 186 66
+rules 5 12 2430 115
+owl 160 129
+track
+at 332 34
+at 250 34
+spiral 160 129 144 95 -95 74 40 -562
+track
+at -12 224
+at 70 224
+spiral 160 129 144 95 85 74 40 -382
+
+chapter THE MOSS VAULT
+
+level FAULT LINE
+star 40 60
+rules 6 18 2570 115
+owl 160 206
+track
+at 332 38
+at 200 38
+at 50 38
+spiral 44 57 19 19 -110 19 19 -250
+at 50 76
+at 160 76
+at 270 76
+spiral 276 95 19 19 -70 19 19 70
+at 270 114
+at 160 114
+at 50 114
+spiral 44 133 19 19 -110 19 19 -250
+at 50 152
+at 160 152
+at 262 152
+
+level ROOT CELLAR
+star 66 130
+rules 6 18 2700 150
+owl 222 134
+track
+at 26 0
+at 26 60
+at 26 130
+at 26 200
+spiral 45 208 19 19 160 19 19 20
+at 64 200
+at 64 130
+at 64 60
+spiral 83 52 19 19 200 19 19 340
+at 102 60
+at 102 130
+at 102 200
+spiral 121 208 19 19 160 19 19 20
+at 140 200
+at 140 130
+at 142 70
+at 160 42
+at 210 34
+at 270 38
+at 300 66
+at 302 130
+at 296 190
+at 256 218
+tunnel 330 392
+tunnel 690 752
+
+level UNDERCROFT
+star 30 186
+rules 6 19 2830 150
+owl 160 60
+track
+at -12 226
+at 120 226
+at 270 226
+spiral 276 207 19 19 70 19 19 -70
+at 270 188
+at 160 188
+at 50 188
+spiral 44 169 19 19 110 19 19 250
+at 50 150
+at 160 150
+at 270 150
+spiral 276 131 19 19 70 19 19 -70
+at 270 112
+at 160 112
+at 60 112
+tunnel 420 500
+tunnel 720 800
+
+level DEEP BURROW
+star 110 176
+rules 6 19 2960 120
+owl 160 130
+track
+at -12 226
+at 70 226
+spiral 160 130 142 96 100 74 50 -560
+tunnel 230 300
+tunnel 660 730
+
+level BURIED KNOT
+star 140 96
+rules 6 20 3090 130
+owl 132 136
+track
+at 332 222
+at 260 224
+at 180 226
+at 96 218
+at 36 182
+at 20 128
+at 40 72
+at 104 40
+at 170 54
+at 210 94
+at 236 146
+at 266 180
+at 296 154
+at 302 98
+at 276 52
+at 232 62
+at 204 112
+at 180 166
+at 134 196
+at 84 182
+at 66 134
+at 88 90
+tunnel 250 310
+tunnel 640 690
+
+level TWIN ROOTS
+star 186 150
+rules 6 12 3220 140
+owl 160 129
+track
+at -12 32
+at 120 32
+at 270 32
+at 294 44
+at 300 70
+at 300 130
+at 300 180
+at 290 200
+at 264 206
+at 160 206
+at 64 206
+at 44 198
+at 38 174
+at 38 130
+at 42 94
+at 66 78
+at 160 76
+at 238 78
+tunnel 390 450
+track
+at 332 226
+at 200 226
+at 50 226
+at 26 214
+at 20 188
+at 20 128
+at 20 78
+at 30 58
+at 56 52
+at 160 52
+at 256 52
+at 276 60
+at 282 84
+at 282 128
+at 278 164
+at 254 180
+at 160 182
+at 82 180
+tunnel 390 450
+
+chapter THE BROKEN SKY
+
+level THE BOLT
+star 34 60
+rules 6 21 3350 130
+owl 226 168
+track
+at -12 36
+at 120 34
+at 240 34
+at 288 46
+at 292 78
+at 250 104
+at 180 124
+at 100 146
+at 40 168
+at 20 200
+at 50 226
+at 140 226
+at 240 226
+at 288 212
+at 302 170
+at 298 126
+tunnel 420 480
+
+level FALLEN ARCH
+star 90 40
+rules 6 21 3480 150
+owl 160 160
+track
+at 26 252
+at 26 190
+at 26 130
+spiral 160 126 134 94 185 134 94 355
+at 294 130
+at 292 196
+spiral 272 206 20 20 10 20 20 170
+at 252 196
+at 252 140
+spiral 160 126 92 56 -10 92 56 -170
+at 68 140
+at 68 196
+spiral 88 206 20 20 170 20 20 20
+at 108 190
+tunnel 280 340
+tunnel 760 820
+
+level SERPENT
+star 140 84
+rules 6 22 3610 115
+owl 160 140
+track
+at 24 0
+at 24 60
+at 24 130
+at 24 200
+spiral 45 206 21 21 165 21 21 15
+at 66 200
+at 66 130
+at 70 74
+at 100 42
+at 160 36
+at 220 42
+at 250 74
+at 254 130
+at 254 200
+spiral 275 206 21 21 165 21 21 15
+at 296 200
+at 296 130
+at 294 60
+tunnel 250 310
+tunnel 700 760
+
+level TREFOIL
+star 120 140
+rules 6 22 3740 135
+owl 160 148
+track
+at -12 134
+at 34 130
+at 78 125
+at 126 112
+at 179 110
+at 229 120
+at 268 140
+at 291 166
+at 295 192
+at 281 213
+at 250 225
+at 210 224
+at 168 209
+at 130 182
+at 104 147
+at 93 109
+at 99 75
+at 118 48
+at 147 35
+at 179 36
+at 206 53
+at 223 81
+at 225 118
+at 210 155
+at 181 189
+at 142 213
+at 100 225
+at 61 223
+at 34 209
+
+level LONG FALL
+star 70 180
+rules 6 23 3870 150
+owl 160 129
+track
+at -12 34
+at 70 34
+spiral 160 129 146 95 -90 74 48 665
+tunnel 360 420
+tunnel 860 930
+
+level THE LAST WELL
+star 168 190
+rules 6 13 4000 160
+owl 160 129
+track
+at 332 32
+at 200 32
+at 50 32
+at 26 44
+at 20 70
+at 20 130
+at 20 180
+at 30 200
+at 56 206
+at 160 206
+at 256 206
+at 276 198
+at 282 174
+at 282 130
+at 278 94
+at 254 78
+at 160 76
+at 82 78
+tunnel 210 270
+tunnel 780 840
+track
+at -12 226
+at 120 226
+at 270 226
+at 294 214
+at 300 188
+at 300 128
+at 300 78
+at 290 58
+at 264 52
+at 160 52
+at 64 52
+at 44 60
+at 38 84
+at 38 128
+at 42 164
+at 66 180
+at 160 182
+at 238 180
+tunnel 210 270
+tunnel 780 840
+
+end

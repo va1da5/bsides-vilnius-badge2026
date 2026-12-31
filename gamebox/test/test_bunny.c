@@ -9,24 +9,33 @@ extern uint32_t ms, menu_at, pixels_sent;
 extern uint8_t pressed_now;
 
 // --- Fake flash: writing only clears bits, and a slot can be written once ---
-static uint32_t flash[FLASH_SLOTS * 4];
+static uint32_t flash[2 * FLASH_SLOTS * 4];
 static int cut_after = 4, erases; // words written before the power goes
+static int power = INT32_MAX;     // writes and erases left before the power goes
 
 const uint32_t *badge_flash(void) { return flash; }
-bool badge_flash_erase(void) { memset(flash, 0xFF, sizeof flash); erases++; return true; }
+bool badge_flash_erase(int sector) {
+  if (power-- <= 0) return false;
+  memset(&flash[sector * FLASH_SLOTS * 4], 0xFF, (power ? FLASH_SLOTS : FLASH_SLOTS / 2) * 16); // the last one stops halfway
+  erases++;
+  return true;
+}
 bool badge_flash_write(int slot, const uint32_t words[4]) {
-  assert(slot >= 0 && slot < FLASH_SLOTS);
+  assert(slot >= 0 && slot < 2 * FLASH_SLOTS);
+  if (power-- <= 0) return false;
+  int count = power ? cut_after : 2;
   for (int i = 0; i < 4; i++) assert(flash[slot * 4 + i] == UINT32_MAX);
-  memcpy(&flash[slot * 4], words, cut_after * 4);
-  return cut_after == 4;
+  memcpy(&flash[slot * 4], words, count * 4);
+  return count == 4;
 }
 
 static void test_saving(void) {
-  badge_flash_erase();
+  memset(flash, 0xFF, sizeof flash);
   assert(save_load(SAVE_BUNNY) == 0);
   assert(save_store(SAVE_BUNNY, 7) && save_load(SAVE_BUNNY) == 7);
+  assert(flash[FLASH_SLOTS * 4] == 0x594E5542u); // the last sector, where earlier versions saved
   cut_after = 2; // power lost halfway through one record: the old score stays, the next save works
-  badge_flash_write(1, (uint32_t[]){0x594E5542u, 50, ~50u, 0});
+  badge_flash_write(FLASH_SLOTS + 1, (uint32_t[]){0x594E5542u, 50, ~50u, 0});
   cut_after = 4;
   assert(save_load(SAVE_BUNNY) == 7);
   assert(save_store(SAVE_MAZE, 5));
@@ -34,6 +43,26 @@ static void test_saving(void) {
   for (int i = 8; i < 1200; i++) assert(save_store(SAVE_BUNNY, i) && save_load(SAVE_BUNNY) == i);
   assert(erases == 2 && save_load(SAVE_MAZE) == 5); // erasing keeps the other number
   assert(save_store(SAVE_MAZE, 2) && save_load(SAVE_MAZE) == 2); // starting over goes back down
+
+  // Power lost after any number of writes, over several copies: only the number being saved may be missing.
+  for (int i = 0; i < SAVE_COUNT; i++) assert(save_store(i, 100 + i));
+  for (int round = 0, value = 5000; round < 4 * SAVE_COUNT; round++) {
+    int before = erases;
+    while (erases == before) { // up to the next copy, then cut that one after `round` steps
+      static uint32_t copy[2 * FLASH_SLOTS * 4];
+      memcpy(copy, flash, sizeof flash);
+      assert(save_store(SAVE_BUNNY, ++value));
+      if (erases == before) continue;
+      memcpy(flash, copy, sizeof flash);
+      power = round % (SAVE_COUNT + 2) + 1;
+      save_store(SAVE_BUNNY, value);
+      power = INT32_MAX;
+      int now = save_load(SAVE_BUNNY);
+      assert(now == value || now == value - 1);
+      for (int i = 0; i < SAVE_COUNT; i++) assert(i == SAVE_BUNNY || save_load(i) == 100 + i);
+      assert(save_store(SAVE_BUNNY, value) && save_load(SAVE_BUNNY) == value);
+    }
+  }
   memset(flash, 0x5A, sizeof flash); // someone else's data
   assert(save_load(SAVE_BUNNY) == 0 && save_store(SAVE_BUNNY, 3) && save_load(SAVE_BUNNY) == 3);
 }
