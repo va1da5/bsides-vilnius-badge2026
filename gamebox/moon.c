@@ -28,6 +28,9 @@
 #define SAFE_TIME 1.5f   // no second hit during this
 #define SHIP_R 9
 #define MAX_HULL 3
+#define MISSILE_SPEED 50 // about as fast as people fly in the sentinel's room
+#define MISSILE_TURN 1.1f // rad/s; speed / turn is its smallest circle, which must stay wider than the eye
+#define MISSILE_LIFE 12
 
 // ---- Cave ----
 #define CHUNK 160
@@ -448,13 +451,17 @@ static laser_t laser_state(const thing_t *t) {
   return phase < LASER_OPEN ? OPEN : phase < LASER_OPEN + LASER_WARN ? WARN : BURNING;
 }
 
-static void bump(toward_t to, const char *cause) {
-  hurt(cause);
+static void shove(toward_t to) {
   float away = 45 - (g.vx * to.x + g.vy * to.y);
   if (away > 0) {
     g.vx += to.x * away;
     g.vy += to.y * away;
   }
+}
+
+static void bump(toward_t to, const char *cause) {
+  hurt(cause);
+  shove(to);
 }
 
 static void boss_beaten(const char *text, float x, float y) {
@@ -547,8 +554,8 @@ static bool live(thing_t *t) {
       float now = atan2f(t->vy, t->vx), off = atan2f(to.y, to.x) - now;
       if (off > PI) off -= 2 * PI;
       if (off < -PI) off += 2 * PI;
-      float a = now + clamp(off, -1.7f * STEP, 1.7f * STEP), v = length(t->vx, t->vy);
-      v += (78 - v) * STEP * 2;
+      float a = now + clamp(off, -MISSILE_TURN * STEP, MISSILE_TURN * STEP), v = length(t->vx, t->vy);
+      v += (MISSILE_SPEED - v) * STEP * 2;
       t->vx = cosf(a) * v;
       t->vy = sinf(a) * v;
       t->x += t->vx * STEP;
@@ -559,7 +566,7 @@ static bool live(thing_t *t) {
       bool hit = t->on && eye_d < EYE_R + 3;
       if (hit) hit_eye();
       if (touching) hurt("MISSILE");
-      if (!touching && !hit && t->t < 8 && !solid(t->x, t->y) && g.eye.state == FIGHT) return true;
+      if (!touching && !hit && t->t < MISSILE_LIFE && !solid(t->x, t->y) && g.eye.state == FIGHT) return true;
       burst(t->x, t->y, FIRE, 10, 70);
       return false;
     }
@@ -592,7 +599,7 @@ static void run_eye(void) {
   }
   // Missiles start upwards, away from the ship: time to get behind the eye before they have turned round.
   toward_t to = toward_ship(g.eye.x, g.eye.ey);
-  if (!g.dead && to.d < EYE_R + SHIP_R) bump(to, "TOUCHED THE SENTINEL");
+  if (!g.dead && to.d < EYE_R + SHIP_R) shove(to); // costs no hull: hiding behind the eye is how to win
 }
 
 static void run_worm(void) {

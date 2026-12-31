@@ -135,6 +135,12 @@ static void test_rules(void) {
   for (int i = 0; i < g.thing_count; i++) relics += g.things[i].kind == RELIC;
   assert(g.eye.state == DEAD && relics == 3);
 
+  new_game(3); // the eye pushes the ship away but does not hurt it
+  g.eye.state = FIGHT;
+  g.eye.y = g.y - 125, g.x = 140; // run_eye() starts the eye at x 160, 125 below the room's top
+  run_eye();
+  assert(g.hull == MAX_HULL && g.vx < 0);
+
   int harmless = 0;
   for (int i = 0; i < 310; i++) { // a laser gate hurts only while it burns
     new_game(3);
@@ -150,6 +156,7 @@ static void test_rules(void) {
 // Down to 750 m, past both kinds of boss. It does not dodge creatures, so the hull is refilled.
 static void test_caves(void) {
   static const struct { int depth; const char *path; } shots[] = {{30, "build/moon1.ppm"}, {150, "build/moon2.ppm"}, {345, "build/moon3.ppm"}, {560, "build/moon4.ppm"}};
+  int lost = 0; // hull, to the first sentinel
   for (int seed = 1; seed <= 30; seed++) {
     new_game(seed * 7919);
     cam = g.y - SHIP_Y;
@@ -160,7 +167,9 @@ static void test_caves(void) {
       g.hull = 50;
       g.fuel = fmaxf(g.fuel, 20);
       uint8_t held = autopilot(g.worm.here ? 75 : 50);
+      bool first_fight = g.eye.state == FIGHT && !g.bosses;
       step(held & LEFT_THRUSTER, held & RIGHT_THRUSTER);
+      if (first_fight) lost += 50 - g.hull;
       if (g.thing_count > crowd) crowd = g.thing_count;
       if (seed > 2 || t % 2) continue;
       if (g.hull > MAX_HULL) g.hull = MAX_HULL;
@@ -177,6 +186,8 @@ static void test_caves(void) {
     assert(g.deepest >= 750 && g.bosses == 2 && crowd < MAX_THINGS);
     if (frames) printf("moon cave: %u%% of the screen sent per frame\n", pixels_sent / frames / 768);
   }
+  printf("moon cave: the first sentinel costs %d.%d hull on average\n", lost / 30, lost % 30 / 3);
+  assert(lost < 30 * MAX_HULL); // a full hull must be enough for a typical fight
 }
 
 // --- The whole game from the menu: fly until lost, look at the results, play again, leave ---
