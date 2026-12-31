@@ -6,11 +6,16 @@ void maze_run(void);
 void bunny_run(void);
 void blackjack_run(void);
 void moon_run(void);
+void hover_run(void);
 void room_run(void);
 void selftest_run(void);
 
 // Numbers that survive power off.
-typedef enum { SAVE_BUNNY, SAVE_MAZE, SAVE_CHIPS, SAVE_CHIPS_BEST, SAVE_MOON, SAVE_COUNT } save_t;
+typedef enum {
+  SAVE_BUNNY, SAVE_MAZE, SAVE_CHIPS, SAVE_CHIPS_BEST, SAVE_MOON,
+  SAVE_HOVER, SAVE_HOVER_CUP = SAVE_HOVER + 6 * 3, // Hover Havoc: per track and vehicle, then the Grand Prix per vehicle
+  SAVE_COUNT = SAVE_HOVER_CUP + 3
+} save_t;
 int save_load(save_t what); // 0 if none was saved
 bool save_store(save_t what, int value);
 

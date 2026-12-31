@@ -3,7 +3,7 @@
 > **Disclaimer**: This was mostly made with Claude Code.
 
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
-Moon Cave, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
+Moon Cave, Hover Havoc, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
 
@@ -31,7 +31,7 @@ only needs Git, Podman and dfu-util. The first build needs internet access: it d
 
    podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox badge-toolchain make -j8
 
-The result is `build/gamebox.bin`, about 130 KB. Compiler warnings about `imu.c` and `_close`, `_read` and similar are harmless.
+The result is `build/gamebox.bin`, about 200 KB. Compiler warnings about `imu.c` and `_close`, `_read` and similar are harmless.
 After changing the code, repeat only step 4.
 
 Without a container, on Fedora: `sudo dnf install make gcc arm-none-eabi-gcc-cs arm-none-eabi-newlib`, then `make`.
@@ -128,7 +128,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 ## Playing
 
 - **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
-- **MENU in the four games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
+- **MENU in the games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
   second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
   to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). The level you reached is saved.
@@ -151,6 +151,11 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   the left), both lift straight up. Artifacts score, but each one makes the ship heavier; land on a pad to bank them (5 x n x n points for n artifacts)
   and refuel. A new pad also repairs one hull. Touch rock gently: a fast hit costs one of 3 hull points, like most creatures. Laser gates are harmless
   while green or flickering. Lure the sentinel's missiles into its eye, and outrun the worm. The best score survives power off.
+- **Hover Havoc**: race a hover car against four rivals. Tilt to steer (flat is straight ahead); it accelerates and brakes by itself. UP jumps, RIGHT uses
+  the power-up shown above it. On the title, UP changes the track, DOWN the car (and the difficulty), LEFT switches to the Grand Prix: all six
+  tracks in a row with ever faster rivals, and only the top 3 goes on. Press RIGHT just as the third light turns green for a rocket start. Coins, overtaking, hits and jumps score,
+  and a row of them multiplies the points up to five times; leaving the road or a bump ends that. When the LEDs flash red a comet is coming: jump at "JUMP NOW!",
+  or use SHIELD or PULSE. The best score of each track and car survives power off.
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow

@@ -15,6 +15,7 @@ static int max(int a, int b) { return a > b ? a : b; }
 void test_bunny(void); // in test_bunny.c
 void test_blackjack(void); // in test_blackjack.c
 void test_moon(void);  // in test_moon.c
+void test_hover(void); // in test_hover.c
 void test_room(void);  // in test_room.c
 
 void save(const char *path) {
@@ -441,6 +442,7 @@ int main(void) {
   test_bunny();
   test_blackjack();
   test_moon();
+  test_hover();
   test_room();
   test_shaking();
   test_mazes();

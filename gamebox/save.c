@@ -3,23 +3,28 @@
 #include "badge.h"
 #include "games.h"
 
-static const uint32_t magic[SAVE_COUNT] = { // "BUNY", "MAZE", "CHIP", "CTOP", "MOON"
+static const uint32_t magics[SAVE_HOVER] = { // "BUNY", "MAZE", "CHIP", "CTOP", "MOON"
   [SAVE_BUNNY] = 0x594E5542, [SAVE_MAZE] = 0x455A414D, [SAVE_CHIPS] = 0x50494843, [SAVE_CHIPS_BEST] = 0x504F5443,
   [SAVE_MOON] = 0x4E4F4F4D,
 };
 
+static uint32_t magic(save_t what) {
+  return what < SAVE_HOVER ? magics[what] : 0x41525648 + ((uint32_t)(what - SAVE_HOVER) << 24); // "HVRA" to "HVRU"
+}
+
 int save_load(save_t what) {
   const uint32_t *w = badge_flash();
+  uint32_t name = magic(what);
   int newest = 0;
   for (int i = 0; i < FLASH_SLOTS; i++, w += 4) {
     uint32_t v = w[1];
-    if (w[0] == magic[what] && w[2] == ~v && v <= INT32_MAX) newest = v;
+    if (w[0] == name && w[2] == ~v && v <= INT32_MAX) newest = v;
   }
   return newest;
 }
 
 static bool write(int slot, save_t what, int value) {
-  const uint32_t record[4] = {magic[what], value, ~(uint32_t)value, 0};
+  const uint32_t record[4] = {magic(what), value, ~(uint32_t)value, 0};
   return badge_flash_write(slot, record);
 }
 

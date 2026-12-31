@@ -153,6 +153,21 @@ static void moon_icon(int x, int y) {
   }
 }
 
+static void hover_icon(int x, int y) {
+  for (int i = 0; i < 24; i++) lcd_fill(x, y + i, 46, 1, mix(RGB(88, 80, 208), RGB(255, 168, 160), i * 32 / 24));
+  lcd_disc(x + 33, y + 14, 7, RGB(255, 244, 176));
+  lcd_fill(x, y + 24, 46, 22, RGB(56, 188, 164));
+  for (int i = 0; i < 22; i++) { // road
+    lcd_fill(x + 21 - i, y + 24 + i, 4 + 2 * i, 1, RGB(255, 80, 168));
+    lcd_fill(x + 22 - i, y + 24 + i, 2 + 2 * i, 1, RGB(80, 64, 140));
+  }
+  for (int i = 0; i < 7; i++) lcd_fill(x + 18 - i, y + 27 + i, 10 + 2 * i, 1, i < 4 ? RGB(56, 88, 176) : RGB(255, 96, 72));
+  for (int i = 0; i < 2; i++) { // engine pods
+    lcd_fill(x + 7 + i * 25, y + 31, 7, 8, RGB(236, 228, 255));
+    lcd_disc(x + 10 + i * 25, y + 35, 2, RGB(96, 240, 255));
+  }
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -179,6 +194,7 @@ static const struct {
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
   {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
   {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},
+  {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
   {"COSY ROOM", "Temperature and humidity", room_icon, room_run},
   {"SELF TEST", "Check the badge hardware", test_icon, selftest_run},
 };
