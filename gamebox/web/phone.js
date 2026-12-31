@@ -31,6 +31,7 @@ async function ask() {
       addEventListener('devicemotion', on_motion)
     } else if (!sensor) sensor_note.textContent = 'Motion sensor refused. Close this tab and open it again to be asked again.'
     removeEventListener('click', ask)
+    board.removeEventListener('touchend', ask)
   } catch {} // not accepted as a tap: the next one asks again
 }
 
@@ -43,7 +44,10 @@ if (is_phone.matches) {
   if (!isSecureContext) sensor_note.textContent = 'No motion sensor: browsers allow it only over HTTPS (make web-phone). Drag the screen to tilt.'
   else {
     addEventListener('devicemotion', on_motion)
-    if (motion?.requestPermission) addEventListener('click', ask)
+    if (motion?.requestPermission) {
+      addEventListener('click', ask)
+      board.addEventListener('touchend', ask) // badge.js stops clicks there
+    }
     sensor_note.textContent = motion?.requestPermission ? 'Tap the screen to allow the motion sensor.' : 'No motion sensor found. Drag the screen to tilt.'
   }
   // Tilting does not count as using the phone, so its screen would turn off during a game.

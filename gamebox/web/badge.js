@@ -75,6 +75,8 @@ function key(e, down) {
 addEventListener('keydown', (e) => key(e, true))
 addEventListener('keyup', (e) => key(e, false))
 addEventListener('contextmenu', (e) => e.preventDefault()) // a long press or right click must not interrupt a game
+// iPhones still select text or show the magnifier on a long press, whatever the CSS says. This also stops clicks on the board.
+board.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false })
 addEventListener('blur', () => { // key releases are not reported to an unfocused page
   set_button(31, false)
   tilt_keys.clear()
