@@ -8,12 +8,12 @@ extern uint32_t ms, menu_at, pixels_sent;
 extern uint8_t pressed_now;
 extern int backlight, led_peak, led_jump;
 
-static int temp_now, humidity_now, backlight_seen;
+static int temp_now, humidity_now, backlight_seen, last_temp, last_humidity;
 static bool answers = true;
 bool badge_air(int *temperature, int *humidity) {
   backlight_seen = backlight;
-  *temperature = temp_now + 4 * sinf(ms / 40000.0f);
-  *humidity = fmaxf(0, fminf(1000, humidity_now + 30 * sinf(ms / 90000.0f)));
+  *temperature = last_temp = temp_now + 4 * sinf(ms / 40000.0f);
+  *humidity = last_humidity = fmaxf(0, fminf(1000, humidity_now + 30 * sinf(ms / 90000.0f)));
   return answers;
 }
 
@@ -41,7 +41,7 @@ void test_room(void) {
   visit(224, 450, 900, "build/room_comfy.ppm");
   assert(!led_peak && backlight_seen == DIM);
   assert(points == POINTS);
-  assert(cards[0].history[POINTS - 1] != cards[0].history[0]); // old points are dropped, not the new ones
+  assert(cards[0].history[POINTS - 1] == last_temp && cards[1].history[POINTS - 1] == last_humidity); // old points are dropped, not the new ones
   visit(150, 450, 200, "build/room_cold.ppm");
   visit(300, 200, 60, "build/room_hot.ppm");
   assert(led_peak == moods[HOT].led[0] && led_jump <= 2); // a smooth fade, up to full

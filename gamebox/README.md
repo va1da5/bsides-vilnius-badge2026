@@ -37,37 +37,83 @@ After changing the code, repeat only step 4.
 Without a container, on Fedora: `sudo dnf install make gcc arm-none-eabi-gcc-cs arm-none-eabi-newlib`, then `make`.
 `make check` runs the screen and game code on the PC (needs `make` and `gcc`, takes about a minute).
 
+## Try it in the browser
+
+The same C code also builds for the browser, so a change can be tried without loading it onto the badge. From `gamebox/`:
+
+    make web-serve
+
+Open http://localhost:8000 and leave the command running. After changing the code, just reload the page: it rebuilds what changed in a few seconds, and
+shows the compiler's errors instead if there are any. http://localhost:8000/#bunny-run starts that game directly (its name in the menu, with `-` for spaces).
+
+- Keys: arrows, Esc or M for MENU, WASD to tilt. Or click the buttons and drag the board. The sliders set the air sensor and the battery.
+- `printf` goes to the browser's console, and so does a crash, with the names of the C functions. A loop without `badge_frame()` or `play_frame()` freezes the tab.
+- Scores are kept in the browser. To erase them, run `localStorage.clear()` in the console and reload.
+- Sending pixels takes as long as on the badge, but the CPU is much faster: a game that computes a lot can be smooth here and slow on the badge.
+- It does not emulate the chip: `badge.c` (pins, clocks, sensors, flash) is replaced by `web/web.c`, so test changes to it on the badge.
+
+### On a phone
+
+    make web-phone
+
+It prints an address such as `https://192.168.1.20:8443`. Open it on a phone in the same Wi-Fi and accept the certificate warning: the certificate is
+made on this computer, and phones give the motion sensor to HTTPS pages only. An iPhone asks for the sensor after the first tap. Tilting the phone then tilts
+the badge. Lock the phone's rotation, or the picture turns while you play. Reloading rebuilds, as on the computer. Anyone in the network can open the page while this runs; Ctrl+C stops it.
+If the phone cannot connect, the computer's firewall may block port 8443, or the Wi-Fi may keep devices apart (guest networks often do).
+
+### Publish it
+
+`make web-deploy` runs `make web-check` and, if that passes, puts the page on [Cloudflare Pages](https://pages.cloudflare.com/), where anyone can open it.
+It needs Node.js (for `npx`) and a Cloudflare account. Once, before the first time:
+
+    npx wrangler@4 login
+    npx wrangler@4 pages project create bsides-vilnius-badge2026 --production-branch main
+
+Then, for every new version:
+
+    make web-deploy
+
+It prints the address of this version; the lasting one is normally https://bsides-vilnius-badge2026.pages.dev (Cloudflare adds a few letters if the name is taken).
+Phones get the motion sensor there without a certificate warning. For another project: `make web-deploy PAGES_PROJECT=name`.
+
+### Without the server
+
+Two more targets run inside the container: `make web` only builds (any web host can serve `build/web`), `make web-check` plays every game with random buttons:
+
+    podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox docker.io/emscripten/emsdk:7.0.5 make web-check
+
 ## Load it onto the badge
 
 You only need the file `gamebox.bin`: no source code, no compiler.
 
-1. Install dfu-util, the program that writes to the badge:
+1.  Install dfu-util, the program that writes to the badge:
 
-       sudo dnf install dfu-util       # Fedora
-       sudo apt install dfu-util       # Debian, Ubuntu
-       brew install dfu-util           # macOS, not tested; leave out "sudo" below
+    sudo dnf install dfu-util # Fedora
+    sudo apt install dfu-util # Debian, Ubuntu
+    brew install dfu-util # macOS, not tested; leave out "sudo" below
 
-2. Open a terminal in the folder with `gamebox.bin`:
+2.  Open a terminal in the folder with `gamebox.bin`:
 
-       cd ~/Downloads      # downloaded from GitHub
-       cd build            # built it yourself, from gamebox/
+    cd ~/Downloads # downloaded from GitHub
+    cd build # built it yourself, from gamebox/
 
-3. Start the badge in DFU (firmware update) mode: connect USB to the port marked "power+data", turn the badge off, hold the left-most
-   button and turn it on. The screen stays blank.
-4. Check that the computer sees it. The list must contain `[0483:df11]`:
+3.  Start the badge in DFU (firmware update) mode: connect USB to the port marked "power+data", turn the badge off, hold the left-most
+    button and turn it on. The screen stays blank.
+4.  Check that the computer sees it. The list must contain `[0483:df11]`:
 
-       sudo dfu-util -l
+        sudo dfu-util -l
 
-   Nothing there? Repeat step 3, and try another cable: some only charge.
-5. Recommended the first time: save what is on your badge now, to be able to go back.
+    Nothing there? Repeat step 3, and try another cable: some only charge.
 
-       sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000:0x200000 -U ~/my-badge.bin
+5.  Recommended the first time: save what is on your badge now, to be able to go back.
 
-6. Write the firmware. Do not change the address, and do not unplug the badge until it finishes:
+    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000:0x200000 -U ~/my-badge.bin
 
-       sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D gamebox.bin
+6.  Write the firmware. Do not change the address, and do not unplug the badge until it finishes:
 
-7. Turn the badge off and on. The welcome animation appears, then the menu.
+    sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D gamebox.bin
+
+7.  Turn the badge off and on. The welcome animation appears, then the menu.
 
 To update later, repeat steps 2 to 4, 6 and 7; saved scores stay.
 
