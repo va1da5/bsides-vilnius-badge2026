@@ -298,6 +298,7 @@ int main(void) {
     if (t / 1000 != second) {
       second = t / 1000;
       battery_update();
+      badge_addon_text("BSIDES");
     }
     menu_draw(selected, t);
     leds_rainbow(t / 12);

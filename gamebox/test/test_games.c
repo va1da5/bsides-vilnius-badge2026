@@ -41,6 +41,8 @@ static uint16_t dist[LCD_H][LCD_W]; // steps to the goal for the ball's centre, 
 
 static int fake_mv;
 static bool fake_charging;
+bool badge_addon_text(const char text[6]) { (void)text; return false; } // no add-on
+int badge_addon_scan(uint8_t found[], int max) { (void)found; (void)max; return 0; }
 int badge_battery(bool *charging) { *charging = fake_charging; return fake_mv; }
 void badge_init(void) {}
 uint32_t badge_ms(void) { return ms; }
@@ -421,12 +423,14 @@ int main(void) {
   ui_init();
   ui_leds("all GREEN");
   ui_imu(&(imu_view_t){.id = 0xFF, .mode = 3});
+  ui_addon(NULL, NULL, 0);
   ui_buttons(0, 0);
   lcd_flush();
   save("build/screen_fail.ppm");
 
   ui_leds("only #14");
   ui_imu(&(imu_view_t){.id = IMU_ID, .pass = true, .acc = {-1998, 12, 1001}, .gyr = {-573, 573, 0}});
+  ui_addon("BSIDES", (uint8_t[]){0x50, 0x51, 0x52, 0x53, 0x70}, 5);
   ui_buttons(1 << 4, 0x1F);
   lcd_flush();
   save("build/screen_pass.ppm");

@@ -165,7 +165,8 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow
   brightens it). The LEDs stay off while the air is fine and slowly fade in and out every 10 seconds when it is not. The badge's own warmth may still raise
   the reading a little. MENU leaves.
-- **Self test**: hold MENU for a second to leave.
+- **Self test**: hold MENU for a second to leave. With the 14-segment add-on plugged in it shows changing texts there, and the ADD-ON line lists the I2C addresses that answer.
+  In the menu the add-on says BSIDES.
 
 A blinking backlight is an error: slow means a peripheral failed, fast means the firmware crashed.
 

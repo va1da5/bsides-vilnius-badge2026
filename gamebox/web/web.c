@@ -88,6 +88,9 @@ bool badge_air(int *temperature, int *humidity) {
   return true;
 }
 
+bool badge_addon_text(const char text[6]) { (void)text; return false; } // no add-on
+int badge_addon_scan(uint8_t found[], int max) { (void)found; (void)max; return 0; }
+
 int badge_battery(bool *charge) {
   *charge = page_charging();
   return page_battery();

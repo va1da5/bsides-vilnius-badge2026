@@ -23,6 +23,14 @@ static void leds_step(int step) {
   ui_leds(s);
 }
 
+// Shows a new text every second: letters, the order of the digits, then nearly all segments.
+static void addon_step(int step) {
+  static const char *const texts[] = {"BSIDES", "123456", "******", "888888"};
+  uint8_t found[5]; // more do not fit on the line
+  bool ok = badge_addon_text(texts[step % 4]);
+  ui_addon(ok ? texts[step % 4] : NULL, found, badge_addon_scan(found, sizeof found));
+}
+
 void selftest_run(void) {
   uint8_t seen = 0;
   int menu_frames = 0;
@@ -33,6 +41,7 @@ void selftest_run(void) {
     menu_frames = down & BTN_MENU ? menu_frames + 1 : 0;
     ui_buttons(down, seen);
     if (frame % 12 == 0) leds_step(frame / 12);
+    if (frame % 50 == 0) addon_step(frame / 50);
     if (frame % 10 == 0) ui_imu(badge_imu());
   }
 }

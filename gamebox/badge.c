@@ -8,6 +8,7 @@
 #include "imu.h"
 #include "lcd.h"
 #include "main.h"
+#include "segment.h"
 #include "spi.h"
 #include <string.h>
 
@@ -43,6 +44,10 @@ void badge_init(void) {
   GPIOB->OSPEEDR |= GPIO_OSPEEDR_OSPEED2_1;  // SDA
   GPIOA->OSPEEDR |= GPIO_OSPEEDR_OSPEED15_1; // CS
   MX_I2C2_Init();
+  MX_I2C3_Init();
+  // The badge has no pull-ups on the add-on port; without an add-on the bus would float and every access time out.
+  GPIOC->PUPDR |= GPIO_PUPDR_PUPD9_0; // SDA
+  GPIOA->PUPDR |= GPIO_PUPDR_PUPD8_0; // SCL
   lcd_init();
   imu_probe();
   newly_pressed = 0; // the pins read as pressed until MX_GPIO_Init has run
@@ -146,6 +151,27 @@ bool badge_air(int *temperature, int *humidity) {
   *temperature = lroundf(t * 10);
   *humidity = lroundf(h * 10);
   return true;
+}
+
+// Sets the HT16K33A up every time, so the add-on can be plugged in at any moment.
+// Not the stock segment_show(): that one uses DMA and waits forever if the bus hangs.
+bool badge_addon_text(const char text[SEGM_COUNT]) {
+  uint8_t data[1 + 2 * SEGM_COUNT] = {0}; // RAM address 0, then the digits, the last one first
+  for (int i = 0; i < SEGM_COUNT; i++) {
+    uint16_t segments = segm_font[(text[SEGM_COUNT - 1 - i] & 0x7F) - ' '];
+    data[1 + 2 * i] = segments;
+    data[2 + 2 * i] = segments >> 8;
+  }
+  if (segment_init() == HAL_OK && HAL_I2C_Master_Transmit(&hi2c3, 0x70 << 1, data, sizeof data, 10) == HAL_OK) return true;
+  MX_I2C3_Init(); // frees a stuck controller for the next try
+  return false;
+}
+
+int badge_addon_scan(uint8_t found[], int max) {
+  int count = 0;
+  for (int address = 0x08; address < 0x78 && count < max; address++)
+    if (HAL_I2C_IsDeviceReady(&hi2c3, address << 1, 1, 2) == HAL_OK) found[count++] = address;
+  return count;
 }
 
 static ADC_HandleTypeDef adc = {.Instance = ADC1, .Init = {

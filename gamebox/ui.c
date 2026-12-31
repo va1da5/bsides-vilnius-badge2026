@@ -61,9 +61,17 @@ void ui_imu(const imu_view_t *v) {
   line(144, WHITE, s);
 }
 
+void ui_addon(const char *text, const uint8_t found[], int count) {
+  char s[35];
+  int n = snprintf(s, sizeof s, "ADD-ON %s", text ? text : count ? "?" : "none");
+  if (count) n += snprintf(s + n, sizeof s - n, " I2C");
+  for (int i = 0; i < count && n < (int)sizeof s; i++) n += snprintf(s + n, sizeof s - n, " %02X", found[i]);
+  line(162, text ? GREEN : count ? YELLOW : GRAY, s);
+}
+
 void ui_buttons(uint8_t down, uint8_t seen) {
   static const char *const names[] = {"MENU", "UP", "DOWN", "LEFT", "RIGHT"};
-  line(174, seen == 0x1F ? GREEN : WHITE, seen == 0x1F ? "BUTTONS PASS" : "BUTTONS: press each one");
+  line(180, seen == 0x1F ? GREEN : WHITE, seen == 0x1F ? "BUTTONS PASS" : "BUTTONS: press each one");
   for (int i = 0; i < 5; i++) {
     uint16_t color = down >> i & 1 ? YELLOW : seen >> i & 1 ? GREEN : GRAY;
     lcd_fill(5 + i * 62, 198, 60, 36, color);
