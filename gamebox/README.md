@@ -3,9 +3,11 @@
 > **Disclaimer**: This was mostly made with Claude Code.
 
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
-Moon Cave, Hover Havoc, Owlwell, Aether Orb, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
+Moon Cave, Hover Havoc, Owlwell, Aether Orb, Patch Night (pinball), Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
-**Status:** all seven games are tested and working. Cosy Room, the battery icon and the add-on text are not yet confirmed on the badge.
+**Status:** the first seven games are tested and working. Patch Night is tested on the PC and in the browser build only. It, Cosy Room, the battery icon and the add-on text are not yet confirmed on the badge.
+
+**Want to make your own game?** [MAKE_A_GAME.md](MAKE_A_GAME.md) leads from the idea to the badge with the help of AI, no programming knowledge needed.
 
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
 
@@ -130,7 +132,7 @@ Build it in the toolchain container, then run it on the PC (Fedora: `sudo dnf in
     qemu-system-arm -M mps2-an505 -nographic -semihosting -icount shift=0 -kernel bench.elf
 
 To estimate the time on the badge we assume 1.3 cycles per instruction at 120 MHz: 1.5 million instructions are about 16 ms. Add the LCD transfer, at least 31 ms for a
-full screen. QEMU does not model flash wait states, the cache or SPI speed, so only the badge gives real frame rates. Results: [OWLWELL.md](OWLWELL.md), [AETHER.md](AETHER.md).
+full screen. QEMU does not model flash wait states, the cache or SPI speed, so only the badge gives real frame rates. Results: [OWLWELL.md](OWLWELL.md), [AETHER.md](AETHER.md), [PATCH_NIGHT.md](PATCH_NIGHT.md).
 
 ## Load it onto the badge
 
@@ -179,7 +181,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 
 - **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
 - **MENU in the games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
-  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves. Owlwell and Aether Orb have their own pause menus instead.
+  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves. Owlwell, Aether Orb and Patch Night have their own pause menus instead.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
   to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). The level you reached is saved.
   Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring
@@ -192,7 +194,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   Farther on: sideways hops on ice slide until a rock stops them; hops in a swamp take twice as long; geysers bubble before they
   erupt; a drawbridge blinks before it rises; some logs are crocodiles (stay off the jaws); tractors drop hay bales; police cars
   race down empty-looking lanes; gusts of wind push you one column; and every 100 rows night falls for 40 rows.
-  The best score survives power off and `make flash`; restoring the stock firmware erases it.
+  The best score survives power off and `make flash`; restoring the stock firmware erases it. How it works, explained for C beginners: [BUNNY.md](BUNNY.md).
 - **Blackjack**: against a masked jester. While betting, UP and DOWN change the bet (hold to repeat), LEFT goes all in (up to 200) and RIGHT deals.
   Then LEFT stands, RIGHT hits and UP doubles: twice the bet, one more card. The dealer stands on every 17, a win pays 1:1, blackjack 3:2.
   Any arrow speeds up the animations. Chips and the record survive power off; leaving or switching off during a round loses the bet.
@@ -212,6 +214,9 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   24 levels, and on the map DOWN switches to Endless. Progress and scores survive power off. How it works: [OWLWELL.md](OWLWELL.md).
 - **Aether Orb**: tilt an orb through mazes over a void. UP hops, holding RIGHT brakes, MENU pauses (and the pause menu has EXIT GAME). 24 levels with three stars each,
   then the Endless Gauntlet. Each level starts with the badge level at the angle you hold it; the settings can fix that angle or let the arrows steer. How it works: [AETHER.md](AETHER.md).
+- **Patch Night**: pinball on a breached network. Hold DOWN and let go to launch; UP is the left flipper, RIGHT or LEFT the right one. Hit what flashes: drop the three patch
+  targets, shoot the terminal and close the incident you pick; three hits crack the core's padlock for a 3-ball storm. A tap on DOWN pushes low balls up once per charge,
+  a quick shove nudges the ball, and too much shaking ends it. Hold MENU to pause. Every screen shows what the buttons do right above them. How it works: [PATCH_NIGHT.md](PATCH_NIGHT.md).
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow

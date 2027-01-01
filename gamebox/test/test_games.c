@@ -18,6 +18,7 @@ void test_moon(void);  // in test_moon.c
 void test_hover(void); // in test_hover.c
 void test_owlwell(void); // in test_owlwell.c
 void test_aether(void); // in test_aether.c
+void test_patch(void); // in test_patch.c
 void test_room(void);  // in test_room.c
 
 void save(const char *path) {
@@ -49,6 +50,7 @@ void badge_init(void) {}
 uint32_t badge_ms(void) { return ms; }
 static uint32_t up_from, up_to; // UP is held between these times
 uint8_t badge_buttons(void) { return held_now | (ms >= up_from && ms < up_to ? BTN_UP : 0) | (ms >= menu_at ? BTN_MENU : 0); }
+uint8_t badge_held_at(uint32_t at) { (void)at; return badge_buttons(); }
 uint8_t badge_frame(void) {
   lcd_flush();
   uint8_t before = badge_buttons();
@@ -452,6 +454,7 @@ int main(void) {
   test_hover();
   test_owlwell();
   test_aether();
+  test_patch();
   test_room();
   test_shaking();
   test_mazes();

@@ -19,6 +19,7 @@ typedef struct {
 void badge_init(void);
 uint32_t badge_ms(void);
 uint8_t badge_buttons(void); // held right now
+uint8_t badge_held_at(uint32_t ms); // held at that badge_ms(), up to 50 ms ago; releases come 5 ms late, which debounces them
 uint8_t badge_frame(void);   // shows the frame, waits for the next one, returns newly pressed buttons
 uint8_t badge_idle(uint32_t delay); // sleeps `delay` ms or until a button is pressed; returns newly pressed buttons
 void badge_backlight(int percent);

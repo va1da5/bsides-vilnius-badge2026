@@ -220,6 +220,24 @@ static void aether_icon(int x, int y) {
   dot(x + 22, y + 18, 2, WHITE);
 }
 
+static void patch_icon(int x, int y) { // the padlock on its board, above two flippers
+  const uint16_t pink = RGB(255, 61, 127), cyan = RGB(47, 230, 208);
+  lcd_fill(x, y, 46, 46, RGB(12, 26, 54));
+  lcd_fill(x, y, 46, 2, RGB(180, 203, 232));
+  lcd_fill(x, y, 2, 46, RGB(180, 203, 232));
+  lcd_fill(x + 44, y, 2, 46, RGB(180, 203, 232));
+  for (int i = 0; i < 4; i++) lcd_fill(x + 5 + i * 10, y + 16, 6, 2, RGB(150, 40, 90)); // a broken trace
+  dot(x + 23, y + 11, 7, RGB(255, 160, 190));
+  dot(x + 23, y + 11, 4, RGB(12, 26, 54));
+  lcd_fill(x + 14, y + 12, 19, 14, pink);
+  lcd_fill(x + 22, y + 16, 3, 6, RGB(40, 8, 24));
+  for (int i = 0; i < 12; i++) {
+    lcd_fill(x + 7 + i, y + 33 + i / 2, 2, 4, cyan);
+    lcd_fill(x + 37 - i, y + 33 + i / 2, 2, 4, cyan);
+  }
+  dot(x + 29, y + 31, 2, WHITE);
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -245,6 +263,7 @@ static const struct {
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
   {"OWLWELL", "Burst the rolling seeds", owl_icon, owlwell_run},
   {"AETHER ORB", "Tilt, hop, brake, escape", aether_icon, aether_run},
+  {"PATCH NIGHT", "Pinball for the on-call", patch_icon, patch_run},
   {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
   {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
   {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},

@@ -9,6 +9,7 @@ void moon_run(void);
 void hover_run(void);
 void owlwell_run(void);
 void aether_run(void);
+void patch_run(void);
 void room_run(void);
 void selftest_run(void);
 
@@ -20,6 +21,7 @@ typedef enum {
   SAVE_OWL_TOP, SAVE_OWL_BEST = SAVE_OWL_TOP + 2 * 4, // the four best runs of both modes, then a best score per level
   SAVE_ORB = SAVE_OWL_BEST + 24, // Aether Orb: best time and stars per level, then the most rooms in Endless and the settings
   SAVE_ORB_ROOMS = SAVE_ORB + 24, SAVE_ORB_SETTINGS,
+  SAVE_PATCH_TOP, SAVE_PATCH_SETTINGS = SAVE_PATCH_TOP + 2 * 5, // Patch Night: the five best scores, each followed by its handle
   SAVE_COUNT
 } save_t;
 int save_load(save_t what); // 0 if none was saved

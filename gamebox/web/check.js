@@ -29,7 +29,12 @@ function* player() {
     yield* tap(16)
     for (let i = 0; i < 4000; i++) yield i % 8 ? badge.held : 2 << random(5) & 30 // no MENU, sometimes nothing
     assert(pictures.size > 5, `game ${game} shows only ${pictures.size} pictures`)
-    if (['OWLWELL', 'AETHER ORB'].includes(GAMES[game])) // have their own pause menus: these buttons lead out of every screen sooner or later
+    if (GAMES[game] === 'PATCH NIGHT') // hold MENU, QUIT, then EXIT on the title; a few times, as the first may only leave the report
+      for (let i = 0; i < 20 && !in_menu(); i++) {
+        for (let k = 0; k < 20; k++) yield 1
+        for (const bit of [0, 2, 16, 8]) if (!in_menu()) yield* tap(bit)
+      }
+    else if (['OWLWELL', 'AETHER ORB'].includes(GAMES[game])) // have their own pause menus: these buttons lead out of every screen sooner or later
       for (let i = 0; i < 400 && !in_menu(); i++) yield* tap([1, 1, 2, 8, 16][random(5)])
     else for (let i = 0; i < 120; i++) yield 1 // leaves
     assert(in_menu(), `${GAMES[game]} cannot be left`)

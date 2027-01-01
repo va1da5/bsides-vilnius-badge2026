@@ -35,6 +35,8 @@ void badge_init(void) {
 
 uint32_t badge_ms(void) { return emscripten_get_now(); }
 uint8_t badge_buttons(void) { return page_buttons(); }
+static uint8_t last_pressed; // so that a tap between two frames is seen too
+uint8_t badge_held_at(uint32_t ms) { (void)ms; return page_buttons() | last_pressed; }
 
 // Shows what lcd_flush() has sent. Returns the milliseconds the badge needs to send it.
 static double show(void) {
@@ -52,7 +54,7 @@ uint8_t badge_frame(void) {
   lcd_flush();
   next = fmax(next + FRAME_MS, start + show());
   emscripten_sleep(fmax(0, round(next - emscripten_get_now())));
-  return page_pressed();
+  return last_pressed = page_pressed();
 }
 
 uint8_t badge_idle(uint32_t delay) {

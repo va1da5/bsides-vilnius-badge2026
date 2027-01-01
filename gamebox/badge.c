@@ -64,6 +64,14 @@ uint8_t badge_buttons(void) {
          (HAL_GPIO_ReadPin(BTN_4_GPIO_Port, BTN_4_Pin) == GPIO_PIN_RESET) << 4;
 }
 
+static volatile uint8_t history[64]; // the buttons in each of the last ms, filled by SysTick
+
+uint8_t badge_held_at(uint32_t ms) {
+  uint8_t held = 0;
+  for (int i = 0; i < 5; i++) held |= history[(ms - i) % 64];
+  return held;
+}
+
 uint8_t badge_frame(void) {
   static uint32_t last;
   lcd_flush();
@@ -255,8 +263,8 @@ void HardFault_Handler(void) { halt_blinking(940000); } // fast: the code crashe
 void SysTick_Handler(void) {
   static uint8_t before;
   HAL_IncTick();
+  uint8_t down = history[HAL_GetTick() % 64] = badge_buttons();
   if (HAL_GetTick() % 20) return; // polling this slowly also debounces the buttons
-  uint8_t down = badge_buttons();
   __atomic_fetch_or(&newly_pressed, down & ~before, __ATOMIC_RELAXED);
   before = down;
 }
