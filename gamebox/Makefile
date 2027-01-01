@@ -1,5 +1,6 @@
 # make         build/gamebox.bin
 # make check   run the screen and game code on the PC
+# make gallery  refresh the pictures in GALLERY.md from the screenshots of the last make check (needs ImageMagick)
 # make web-serve  build and serve the browser version at http://localhost:8000 (needs only podman)
 # make web-phone  the same for phones in the same network, over HTTPS
 # make web-deploy  check the browser version, then publish it on Cloudflare Pages
@@ -57,6 +58,11 @@ check: | build
 	cc -std=gnu11 -O2 -Wall -Wextra -g -Itest -I../Core/Inc test/test_games.c test/test_bunny.c test/test_blackjack.c test/test_moon.c test/test_hover.c test/test_owlwell.c test/test_aether.c test/test_patch.c test/test_room.c test/panel.c patch_physics.c patch_rules.c pause.c save.c selftest.c lcd.c ui.c -o build/test_games -lm
 	build/test_games
 
+# GALLERY.md is the list: imgs/gallery/NAME.png is made from build/NAME.ppm.
+gallery:
+	mkdir -p imgs/gallery
+	set -e; for name in $$(sed 's/](/\n/g' GALLERY.md | sed -n 's|^imgs/gallery/\([^)]*\)\.png).*|\1|p'); do magick build/$$name.ppm -strip imgs/gallery/$$name.png; done
+
 # The browser build: web/web.c replaces badge.c, everything else is the firmware's code. char is unsigned, as on ARM.
 WEB_OBJ := $(addprefix build/web-obj/,web.o panel.o $(patsubst %.c,%.o,$(filter-out main.c badge.c ../% $(HAL)/%,$(SRC))))
 WEB_FILES := $(addprefix build/web/,index.html style.css badge.js tilt.js phone.js favicon.svg)
@@ -102,5 +108,5 @@ flash: build/gamebox.bin
 	dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D $<
 clean:
 	rm -rf build
-.PHONY: drivers check web web-serve web-phone web-deploy web-check backup flash clean
+.PHONY: drivers check gallery web web-serve web-phone web-deploy web-check backup flash clean
 -include $(OBJ:.o=.d) $(WEB_OBJ:.o=.d)

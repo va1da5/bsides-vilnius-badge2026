@@ -406,12 +406,13 @@ Now repeat this small circle for every milestone:
 
 Do not skip milestone 1 because it is only a moving rectangle. If moving the rectangle already feels good, you have won half the game.
 
-At the last milestone, ask for two things that are easily forgotten:
+At the last milestone, ask for three things that are easily forgotten:
 
 ```text
 Add the game to the menu with its own icon.
 Write a design document, gamebox/FIREFLY_JAR.md: all rules, numbers and decisions, complete enough
 to rebuild the game from it.
+Add the game to gamebox/GALLERY.md with a short description and three screenshots (see CLAUDE.md).
 ```
 
 [OWLWELL.md](OWLWELL.md), [AETHER.md](AETHER.md) and [PATCH_NIGHT.md](PATCH_NIGHT.md) show what such a document looks like.
@@ -491,6 +492,7 @@ New ideas will come up now. Write them on the "Later" list. Finish this version 
 - [ ] The best score is still there after switching off and on
 - [ ] The other games still start
 - [ ] The design document matches the game
+- [ ] The game is in the [gallery](GALLERY.md), with pictures of how it looks now
 - [ ] Everything is committed
 
 ## 6. Enjoy

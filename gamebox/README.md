@@ -7,6 +7,8 @@ Moon Cave, Hover Havoc, Owlwell, Aether Orb, Patch Night (pinball), Cosy Room (t
 
 **Status:** the first seven games are tested and working. Patch Night is tested on the PC and in the browser build only. It, Cosy Room, the battery icon and the add-on text are not yet confirmed on the badge.
 
+**What do the games look like?** See the [gallery](GALLERY.md).
+
 **Want to make your own game?** [MAKE_A_GAME.md](MAKE_A_GAME.md) leads from the idea to the badge with the help of AI, no programming knowledge needed.
 
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
@@ -113,6 +115,7 @@ Two tools, each faking a different part of the badge. Neither runs `gamebox.bin`
    tile that was not sent is visible as a mistake.
 
 For a new screenshot, call `save("build/mygame.ppm")` in a test after `badge_frame()` or `lcd_flush()`. To get a PNG: `magick build/mygame.ppm mygame.png` (ImageMagick).
+`make gallery` does that for every picture named in [GALLERY.md](GALLERY.md): `imgs/gallery/mygame.png` comes from `build/mygame.ppm`. Run it after `make check`.
 
 ### Counting instructions in QEMU
 

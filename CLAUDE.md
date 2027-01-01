@@ -2,15 +2,16 @@
 
 Goal: turn the badge into a small Game Boy style console: welcome animation, menu, several games.
 Done and confirmed on the real badge (2026-12-29): the hardware self test (LCD, LEDs, buttons, IMU).
-Splash, menu and the first game, Tilt Maze, run on the badge too, and so does Aether Orb (`aether.c`, confirmed 2027-01-01).
-Bunny Run (second game, `bunny.c`, with railways, lily pads, foxes, carrots, ice, swamp, geysers, drawbridge, tractor, crocodile, police, night and wind), the scrolling menu, button reading in SysTick, saving the best score, maze ghosts, rotating rings, turnstiles, Blackjack (`blackjack.c`), Moon Cave (`moon.c`), Hover Havoc (`hover.c`), Owlwell (`owlwell.c`) and Cosy Room (`room.c`, temperature and humidity) and the menu's battery icon, and pausing by holding MENU (`pause.c`) are written and tested on the PC, **not yet confirmed on the badge**.
+Splash, menu and all seven games are tested and working (confirmed by the user, 2027-01-01): Tilt Maze, Bunny Run, Blackjack, Moon Cave, Hover Havoc,
+Owlwell and Aether Orb. Frame rates on the badge are not measured.
+**Not yet confirmed on the badge**: Patch Night (`patch.c`, pinball, written 2027-01-01), the button history in SysTick (`badge_held_at()`), Cosy Room (`room.c`, temperature and humidity), the menu's battery icon and the add-on text.
 
 ## Layout
 
 - `./`: badge repo fork (git, one upstream commit). The stock app needs CubeMX-generated
   ThreadX/USBX/LVGL code that is not in the repo, so it does not build as is.
 - `./gamebox/` (was `selftest/`): our bare-metal firmware. Reuses pin, clock, SPI, DMA, LED and IMU
-  code from `./Core`. `main.c` = splash and menu, `maze.c` = Tilt Maze, `bunny.c` = Bunny Run, `blackjack.c` = Blackjack, `moon.c` = Moon Cave, `hover.c` = Hover Havoc (`hover_rings.h` = its track data, generated once from the sandbox's `rings.ts`), `owlwell.c` = Owlwell (`OWLWELL.md` = its design document, `owlwell_tuning.h`, `owlwell_levels.txt`, `owlwell_font.h`), `aether.c` = Aether Orb (`AETHER.md` = its design document, `aether_levels.txt`), `room.c` = Cosy Room, `pause.c` = holding MENU pauses, then leaves, `save.c` = best scores and maze level in flash, `selftest.c` + `ui.c` = self test,
+  code from `./Core`. `main.c` = splash and menu, `maze.c` = Tilt Maze, `bunny.c` = Bunny Run, `blackjack.c` = Blackjack, `moon.c` = Moon Cave, `hover.c` = Hover Havoc (`hover_rings.h` = its track data, generated once from the sandbox's `rings.ts`), `owlwell.c` = Owlwell (`OWLWELL.md` = its design document, `owlwell_tuning.h`, `owlwell_levels.txt`, `owlwell_font.h`), `aether.c` = Aether Orb (`AETHER.md` = its design document, `aether_levels.txt`), `patch.c` = Patch Night's pictures and screens with `patch_physics.c`, `patch_rules.c`, `patch_table.h` and `patch_tuning.h` (`PATCH_NIGHT.md` = its design document), `room.c` = Cosy Room, `pause.c` = holding MENU pauses, then leaves, `save.c` = best scores and maze level in flash, `selftest.c` + `ui.c` = self test,
   `lcd.c` = framebuffer and drawing, `badge.c` = all hardware access, `shim/tx_api.h` = ThreadX stand-in,
   `test/` = fake display, IMU and buttons that run the real code on the PC and write `build/*.ppm` screenshots.
   `web/` = browser build (Emscripten): `web.c` replaces `badge.c`, `badge.js` is the page's side, `serve.py` rebuilds on every page load.
@@ -30,6 +31,10 @@ clicks yet). Take game time from `play_ms()`, which stands still meanwhile. Titl
 
 Create a game design document that tracks its specifications, mechanics, and any other relevant information required in case the game needs to be recreated from it.
 
+Add the game to `gamebox/GALLERY.md`, at its place in the menu: a short description and three screenshots that show play, not only menus. Save them in the game's test
+with `save("build/mygame_x.ppm")`, link them as `imgs/gallery/mygame_x.png`, run `make check`, then `make gallery`, look at the PNGs and commit them too.
+Do the same when a game's look changes or a game is renamed, moved in the menu or removed (then also delete its PNGs).
+
 ## Build and flash (from `./gamebox`)
 
 The host has no ARM compiler; build in a container:
@@ -37,6 +42,7 @@ The host has no ARM compiler; build in a container:
     podman build -t badge-toolchain .      # once
     podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox badge-toolchain make -j8
     make check                             # on the host
+    make gallery                           # on the host, after make check: refreshes the pictures in GALLERY.md
     make web-serve                         # on the host: browser build at http://localhost:8000
     make web-phone                         # the same for phones in the network, HTTPS on port 8443
     make web-deploy                        # the user runs this: publishes the browser build on Cloudflare Pages
@@ -46,6 +52,9 @@ The host has no ARM compiler; build in a container:
 DFU mode: USB in the "power+data" port, badge off, hold the left-most button (MENU = BOOT0), turn on.
 Power cycle after flashing. The bootloader is in ROM, so a bad flash is always recoverable.
 Backlight blinking: fast = crash (HardFault), slow = `Error_Handler`.
+
+The PC test makes the screenshots: native code, `test/panel.c` plays the display. QEMU only counts instructions per frame, on a generic Cortex-M33 board with the
+display stubbed; it cannot run `gamebox.bin` (no STM32H5 model) and its harness is not in the repo. Both are described under "Test without the badge" in `gamebox/README.md`.
 
 ## Hardware
 
@@ -68,7 +77,7 @@ STM32H563RIT6: Cortex-M33 with FPU, 2 MB flash, 640 KB RAM. Our firmware runs it
   needs a twin in `web/web.c` (and in the fake badge in `test/`). `test/panel.c`, the fake ST7789, is shared with `make check`. CPU speed is not simulated. Its 16 KB
   stack check is only a hint: WebAssembly keeps most locals elsewhere.
 - ST's linker template gives 1 KB of stack and startup enforces it through MSPLIM, which crashed the first
-  build. The Makefile raises it to 16 KB. `fb`, `shown` and `bg` use 460 of 640 KB RAM, everything together 653.6 of 655.4 thousand bytes: **1.8 KB are free**, so the next game must share memory with another one. Keep big buffers static; the PC test cannot catch stack overflows.
+  build. The Makefile raises it to 16 KB. `fb`, `shown` and `bg` use 460 of 640 KB RAM, everything together 653.4 of 655.4 thousand bytes: **2.0 KB are free**, so the next game must share memory with another one. Keep big buffers static; the PC test cannot catch stack overflows.
 - A full-screen redraw takes at least 31 ms at 40 MHz (61 ms at the stock 20). `lcd_flush()` therefore sends only
   changed 16x8 tiles. 40 MHz is confirmed on one badge; if another shows a corrupted picture, set `PLLQ` to 12 in `badge.c` for 20 MHz. `lcd.c` blocks while sending; the stock code sends pixels by DMA.
 - `imu_probe()` in `badge.c` keeps CS and SCK driven between transfers and tries SPI mode 0, then 3.
@@ -99,6 +108,9 @@ STM32H563RIT6: Cortex-M33 with FPU, 2 MB flash, 640 KB RAM. Our firmware runs it
 - Aether Orb: read `gamebox/AETHER.md` first. It has its own pause menu and does not use `pause.c`. Its whole world lives in `bg` (`world_t`), so a level has at most 560 tiles. Levels are data
   (`aether_levels.txt`, `#embed`); after changing them or the defines at the top of `aether.c`, `make check` must still finish every level. The user's brief asks that the held angle becomes level at each start, unlike Tilt Maze;
   the settings can turn that off. It redraws `fb` fully each frame: about 1.5 million instructions, 2.2 at worst (QEMU, not timed on the badge).
+- Patch Night: read `gamebox/PATCH_NIGHT.md` first. It has its own pause menu and does not use `pause.c`. Its world, with a 200 px wide picture of the table, lives in `bg`. After changing
+  `patch_table.h` or the physics numbers, `make check` must still reach every shot, lose no ball and give the outlanes at most half of the drains. Shots have only 14 to 30 ms of timing,
+  so the flippers use `badge_held_at()` (buttons per ms), not `badge_frame()`'s presses. It uses `badge_tilt()`; the handoff's derived tilt signs were the opposite of the measured ones.
 - IMU interrupts are unused. The schematic puts INT1 on PA1, but `main.h` says PA0: check before relying on taps.
 - `./Core/Src/main.c` has CRLF line endings, and `NOTICE_ME` in it is a conference CTF challenge.
 - `Drivers/` and `build/` are gitignored; `make` re-downloads the latest ST HAL (built with 1.7.0).
