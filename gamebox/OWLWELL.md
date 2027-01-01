@@ -16,7 +16,7 @@ and `lcd.h` already are the thin platform layer. The same code also runs in the 
 | 3 Scoring, bar, power-ups, coins, lives | done |
 | 4 Level file, 24 levels, both modes, saving | done |
 | 5 Art, menus (the settings were dropped again later) | done |
-| 6 Tuning, performance, bugs | done on the PC. **Not yet played on the badge**, nor tuned with people |
+| 6 Tuning, performance, bugs | done. Tested and working (2027-01-01); frame rates on the badge not measured, not tuned with people |
 
 ## Where the badge differs from the brief
 

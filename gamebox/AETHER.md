@@ -29,6 +29,8 @@ The look follows the user's storyboard (16 screens of 320x240); nine of its leve
 Every menu shows what the five buttons do in a row at the bottom, each label right above its button (`key_labels()`); the user found a list of button names hard to follow
 and chose UP for the hop and RIGHT for the brake. The screen before a level shows the playing buttons the same way.
 
+The pause menu has resume, restart, recalibrate tilt, exit to map (Endless: to title) and exit game, which goes straight to the badge's menu. The title's MENU button leaves too.
+
 The game has its own pause menu, so it uses `badge_frame()` and `badge_ms()`, not `pause.c`. Without a working sensor the D-pad steers.
 
 **Level angle.** When a level starts, the way the badge is held becomes level ("set at start", on by default, as the brief asks). Trying again keeps it. "Set neutral now" in the settings

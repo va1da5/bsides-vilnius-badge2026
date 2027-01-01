@@ -1196,31 +1196,31 @@ static bool hold_steady(int cx, int y) {
   return true;
 }
 
-typedef enum { RESUME, RESTART, NEXT, LEAVE } choice_t;
+typedef enum { RESUME, RESTART, NEXT, LEAVE, QUIT } choice_t; // LEAVE: to the map or title, QUIT: to the badge's menu
 
 static choice_t pause_menu(void) {
-  static const char *const items[] = {"RESUME", "RESTART", "RECALIBRATE TILT", "EXIT TO MAP"};
+  static const char *const items[] = {"RESUME", "RESTART", "RECALIBRATE TILT", "EXIT TO MAP", "EXIT GAME"};
   darken(0, 0, LCD_W, LCD_H, 18);
   key_labels("RESUME", "^", "_", "RESTART", "SELECT");
   for (int at = 0;;) {
     lcd_fill(70, 34, 180, 164, PANEL);
     frame_rect(70, 34, 180, 164, GREY);
     centred(LCD_W / 2, 42, 2, WHITE, "PAUSED");
-    for (int i = 0; i < 4; i++) {
-      button(82, 72 + i * 29, 156, 22, i == at, WHITE, "");
-      text(92, 79 + i * 29, 1, i == at ? WHITE : GREY, i == 3 && level.endless ? "EXIT TO TITLE" : items[i]);
+    for (int i = 0; i < 5; i++) {
+      button(82, 70 + i * 25, 156, 22, i == at, WHITE, "");
+      text(92, 77 + i * 25, 1, i == at ? WHITE : GREY, i == 3 && level.endless ? "EXIT TO TITLE" : items[i]);
     }
     frame();
-    if (in.pressed & BTN_UP) at = (at + 3) % 4;
-    if (in.pressed & BTN_DOWN) at = (at + 1) % 4;
+    if (in.pressed & BTN_UP) at = (at + 4) % 5;
+    if (in.pressed & BTN_DOWN) at = (at + 1) % 5;
     if (in.pressed & BTN_LEFT) return RESTART;
     if (in.pressed & BTN_MENU) return RESUME;
     if (!(in.pressed & BTN_RIGHT)) continue;
     if (at == 2) {
-      if (!hold_steady(LCD_W / 2, 166 - 29)) continue;
+      if (!hold_steady(LCD_W / 2, 121)) continue;
       save_settings();
     }
-    return at == 1 ? RESTART : at == 3 ? LEAVE : RESUME;
+    return at == 1 ? RESTART : at == 3 ? LEAVE : at == 4 ? QUIT : RESUME;
   }
 }
 
@@ -1344,7 +1344,7 @@ static choice_t gauntlet_over(int before) {
   }
 }
 
-// Level 0 is the Endless Gauntlet here. Returns NEXT or LEAVE.
+// Level 0 is the Endless Gauntlet here. Returns NEXT, LEAVE or QUIT.
 static choice_t play(int number) {
   if (number) load_level(number);
   else start_endless();
@@ -1379,7 +1379,7 @@ static choice_t play(int number) {
         frame();
       }
     }
-    if (choice == NEXT || choice == LEAVE) return choice;
+    if (choice == NEXT || choice == LEAVE || choice == QUIT) return choice;
     if (choice == RESTART) {
       if (number) restart();
       else start_endless();
@@ -1458,7 +1458,7 @@ static void draw_map(int at) {
   key_labels(is_open(at) ? "PLAY" : 0, "^", "_", at == 1 || at == 4 ? "TITLE" : "<", at == LEVELS || at == LEVELS - 3 ? 0 : ">");
 }
 
-static void campaign(void) {
+static choice_t campaign(void) { // returns LEAVE or QUIT
   int at = 1;
   while (at < LEVELS && records[at]) at++; // the first one not yet cleared
   for (bool changed = true;;) {
@@ -1469,10 +1469,12 @@ static void campaign(void) {
     if (in.pressed & (BTN_UP | BTN_DOWN)) at += row ? -3 : 3;
     else if (in.pressed & BTN_RIGHT && (col < 2 || at + 4 <= LEVELS)) at += col < 2 ? 1 : 4;
     else if (in.pressed & BTN_LEFT) {
-      if (!col && at <= PER_SECTOR) return;
+      if (!col && at <= PER_SECTOR) return LEAVE;
       at -= col ? 1 : 4;
     } else if (in.pressed & BTN_MENU && is_open(at)) {
-      while (play(at) == NEXT) at++;
+      choice_t choice;
+      while ((choice = play(at)) == NEXT) at++;
+      if (choice == QUIT) return QUIT;
       frame();
     }
     changed = in.pressed || changed;
@@ -1577,8 +1579,8 @@ void aether_run(void) {
   load_saved();
   last_ms = badge_ms();
   for (int at = 0; (at = title(at)) >= 0;) {
-    if (at == 0) campaign();
-    if (at == 1) while (play(0) == NEXT) {}
+    if (at == 0 && campaign() == QUIT) return;
+    if (at == 1 && play(0) == QUIT) return;
     if (at == 2) settings();
   }
 }

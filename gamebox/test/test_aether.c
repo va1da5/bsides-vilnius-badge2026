@@ -521,11 +521,22 @@ static void test_buttons(void) { // UP hops, RIGHT brakes, the others do neither
 
 static void test_screens(void) {
   for (int i = 0; i < 26; i++) save_store(SAVE_ORB + i, 0);
-  script = "....*DR*DR*MUU" "R*M*R...*M*DR...MUR*L...";
+  script = "....*DR*DR*MUU" "R*M*R...*M*DR...MUUR*L...";
   pilot = press_script;
   aether_run();
   pilot = 0;
   assert(save_load(SAVE_ORB_SETTINGS) >> 18 == 1);
+
+  pilot = press_script; // the pause menu's last entry leaves the game at once, from a level and from Endless
+  script = "..RM.....*..M.U*R!";
+  aether_run();
+  assert(!strcmp(script, "!"));
+  save_store(SAVE_ORB + PER_SECTOR - 1, 8000);
+  script = "..DR.......M.UR!";
+  aether_run();
+  assert(!strcmp(script, "!"));
+  save_store(SAVE_ORB + PER_SECTOR - 1, 0);
+  pilot = 0;
 
   load_saved();
   load_level(1);

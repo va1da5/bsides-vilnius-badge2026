@@ -5,6 +5,8 @@
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
 Moon Cave, Hover Havoc, Owlwell, Aether Orb, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
+**Status:** all seven games are tested and working. Cosy Room, the battery icon and the add-on text are not yet confirmed on the badge.
+
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
 
 ## Build
@@ -84,6 +86,52 @@ Two more targets run inside the container: `make web` only builds (any web host 
 
     podman run --rm --security-opt label=disable -v "$(realpath ..)":/w -w /w/gamebox docker.io/emscripten/emsdk:7.0.5 make web-check
 
+## Test without the badge
+
+Two tools, each faking a different part of the badge. Neither runs `gamebox.bin` itself: QEMU has no model of the STM32H5 or of this board.
+
+|                     | `make check`                                   | QEMU                                  |
+| ------------------- | ---------------------------------------------- | ------------------------------------- |
+| Answers             | Do the games work, and what do they look like? | How much work is a frame for the CPU? |
+| Processor           | none: the C code is compiled for the PC        | emulated Cortex-M33, the badge's core |
+| LCD                 | fake ST7789 that keeps the picture             | stub that only counts pixels          |
+| Buttons, tilt, time | scripted or automatic players, fake clock      | fixed values or a scripted tilt       |
+| Result              | pass or fail, screenshots in `build/*.ppm`     | instructions per frame                |
+
+### Screenshots and the fake LCD
+
+`make check` runs the real menu, games and `lcd.c`, and replaces what is below them:
+
+1. A game draws into the framebuffer `fb`, and `lcd_flush()` sends the changed 16x8 tiles, as on the badge.
+2. `lcd.c` includes `test/spi.h` instead of ST's `spi.h`, so `HAL_SPI_Transmit()` and the DC pin lead to `test/panel.c`.
+3. `panel.c` acts as the ST7789: DC low is a command, DC high its data. It understands the column and row window (`0x2A`, `0x2B`) and pixel writes
+   (`0x2C`, `0x3C`), and stores the pixels in `panel[240][320]`. It stops the test if a window is off the screen or gets too many pixels.
+   Other commands, such as rotation and inversion, are ignored.
+4. `save()` in `test/test_games.c` writes `panel` as a PPM picture. It shows what the display received, not what the game meant to draw, so a
+   tile that was not sent is visible as a mistake.
+
+For a new screenshot, call `save("build/mygame.ppm")` in a test after `badge_frame()` or `lcd_flush()`. To get a PNG: `magick build/mygame.ppm mygame.png` (ImageMagick).
+
+### Counting instructions in QEMU
+
+QEMU's `mps2-an505` is a generic ARM board with a Cortex-M33. It stands in for the processor only, so a small test program is built around
+one game. That program is **not in the repo**; it was written anew for each game. It needs:
+
+- **Game:** `#include "mygame.c"`, linked with the real `lcd.c` and built with the firmware's CPU options and `-O2`.
+- **LCD:** `HAL_SPI_Transmit()` that adds up the pixels and throws them away. The tile comparison is thus counted, the transfer is not. No picture comes out.
+- **Other hardware:** empty `badge_...()` functions, and `save_load()`, `save_store()` and `rnd()` if the game uses them.
+- **Start-up:** own vector table and linker script, with code at `0x10000000` and RAM at `0x38000000`. Switch on the FPU, copy `.data` and clear `.bss` before `main()`.
+- **Measuring:** read SysTick before and after a frame. With `-icount shift=0` each instruction takes 1 ns of emulated time and the board's clock runs at 20 MHz,
+  so one tick is 50 instructions. SysTick has 24 bits: take differences modulo 2^24, about 800 million instructions at most.
+- **Output:** `printf` through semihosting (`--specs=rdimon.specs`, and call `initialise_monitor_handles()` first).
+
+Build it in the toolchain container, then run it on the PC (Fedora: `sudo dnf install qemu-system-arm`):
+
+    qemu-system-arm -M mps2-an505 -nographic -semihosting -icount shift=0 -kernel bench.elf
+
+To estimate the time on the badge we assume 1.3 cycles per instruction at 120 MHz: 1.5 million instructions are about 16 ms. Add the LCD transfer, at least 31 ms for a
+full screen. QEMU does not model flash wait states, the cache or SPI speed, so only the badge gives real frame rates. Results: [OWLWELL.md](OWLWELL.md), [AETHER.md](AETHER.md).
+
 ## Load it onto the badge
 
 You only need the file `gamebox.bin`: no source code, no compiler.
@@ -162,7 +210,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   its two seeds. Three or more touching seeds of a colour burst; if the seeds on both sides of a gap match, it closes and may burst again as a combo. Fill the bar,
   then clear what is left. Burst marked seeds for Rewind, Slow, Focus or Blast, hit coins, and thread gaps for extra points. MENU opens a pause menu, where LEFT restarts the level.
   24 levels, and on the map DOWN switches to Endless. Progress and scores survive power off. How it works: [OWLWELL.md](OWLWELL.md).
-- **Aether Orb**: tilt an orb through mazes over a void. UP hops, holding RIGHT brakes, MENU pauses. 24 levels with three stars each,
+- **Aether Orb**: tilt an orb through mazes over a void. UP hops, holding RIGHT brakes, MENU pauses (and the pause menu has EXIT GAME). 24 levels with three stars each,
   then the Endless Gauntlet. Each level starts with the badge level at the angle you hold it; the settings can fix that angle or let the arrows steer. How it works: [AETHER.md](AETHER.md).
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
@@ -173,6 +221,39 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   In the menu the add-on says BSIDES.
 
 A blinking backlight is an error: slow means a peripheral failed, fast means the firmware crashed.
+
+## Badge Layout
+
+```
+  LEFT LEDs                                     RIGHT LEDs
+              320 px
+        +------------------------------------------+
+(#1)    | (0,0)                            (319,0) |   (#14)
+        |                                          |
+(#2)    |                                          |   (#13)
+        |                                          |
+(#3)    |                                          |   (#12)
+        |               LCD  ST7789T3              |
+(#4)    |            320 x 240 landscape           |   (#11)   240 px
+        |                                          |
+(#5)    |                                          |   (#10)
+        |                                          |
+(#6)    |                                          |   (#9)
+        |                                          |
+(#7)    | (0,239)                        (319,239) |   (#8)
+        +------------------------------------------+
+
+          [MENU]   [ UP ]   [DOWN]   [LEFT]   [RIGHT]
+  bit       0        1        2        3         4
+  value     1        2        4        8        16
+  pin      PB6      PC8      PC7      PB15      PB14
+
+```
+
+- LEDs: #1 to #7 run down the left side, and #8 to #14 run up the right side, so #1 and #14 are both at the top.
+- Buttons: all five sit in one row, not in a cross. MENU is active high, and the others are active low. Holding MENU while turning the badge on starts DFU mode.
+- Labels on screen: in Aether Orb, button i (0 to 4) has its label centred at about x = 36 + 62 × i, right above the button.
+- Tilt: screen right is the IMU's -Y, and screen down is +X. Lying flat, Z reads about -1000 mg.
 
 ## Licences
 
