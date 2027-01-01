@@ -517,6 +517,14 @@ static void test_buttons(void) { // UP hops, RIGHT brakes, the others do neither
   }
   held_now = 0;
   pilot = 0;
+  load_level(1);
+  for (int steer = 0; steer < 2; steer++) { // while playing, a label above every button that does something
+    dpad = steer;
+    draw_scene(), draw_hud();
+    for (int i = 0; i < 5; i++) assert((fb[225][36 + i * 62] == RGB(0x56, 0x66, 0x80)) == (steer || (i != 2 && i != 3)));
+    shot(steer ? "keys_steer" : "keys_tilt");
+  }
+  dpad = false;
 }
 
 static void test_screens(void) {

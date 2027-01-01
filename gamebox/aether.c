@@ -973,17 +973,18 @@ static void time_text(char out[16], int t) {
   snprintf(out, 16, "%02d:%02d.%02d", t / 6000, t / 100 % 60, t % 100);
 }
 
-// What the five buttons do, each right above its button. ^ _ < > are arrows; a null means nothing.
+static void key_box(int i, int y, int w, int h, const char *s) { // right above button i
+  int x = 36 + i * 62, size = !s[1] && h > 15 ? 2 : 1; // big arrows where they fit
+  lcd_fill(x - w / 2, y, w, h, RGB(0x2A, 0x34, 0x46));
+  frame_rect(x - w / 2, y, w, h, RGB(0x56, 0x66, 0x80));
+  centred(x, y + (h - 9 * size) / 2, size, WHITE, s);
+}
+
+// What the five buttons do. ^ _ < > are arrows; a null means nothing.
 static void key_labels(const char *menu, const char *up, const char *down, const char *left, const char *right) {
   const char *const labels[5] = {menu, up, down, left, right};
   lcd_fill(0, 219, LCD_W, 21, ABYSS);
-  for (int i = 0; i < 5; i++) {
-    if (!labels[i]) continue;
-    lcd_fill(7 + i * 62, 221, 58, 17, RGB(0x2A, 0x34, 0x46));
-    frame_rect(7 + i * 62, 221, 58, 17, RGB(0x56, 0x66, 0x80));
-    bool arrow = !labels[i][1];
-    centred(36 + i * 62, arrow ? 220 : 225, 1 + arrow, WHITE, labels[i]);
-  }
+  for (int i = 0; i < 5; i++) if (labels[i]) key_box(i, 221, 58, 17, labels[i]);
 }
 
 static void button(int x, int y, int w, int h, bool on, uint16_t colour, const char *s) {
@@ -1008,6 +1009,12 @@ static void shade_box(int x, int y, int w, int h) {
 }
 
 static int best_rooms;
+static bool dpad, no_imu;
+
+static const char *const *play_keys(void) { // what the buttons do while playing
+  static const char *const keys[2][5] = {{"PAUSE", "HOP", 0, 0, "BRAKE"}, {"HOP", "^", "_", "<", ">"}};
+  return keys[dpad || no_imu];
+}
 
 static void draw_hud(void) {
   char s[32];
@@ -1038,10 +1045,11 @@ static void draw_hud(void) {
     char tip[48];
     copy_line(tip, sizeof tip, level.tip);
     int w = text_width(tip, 1) + 20;
-    lcd_fill((LCD_W - w) / 2, 222, w, 15, PANEL);
-    frame_rect((LCD_W - w) / 2, 222, w, 15, DIM);
-    centred(LCD_W / 2, 225, 1, WHITE, tip);
+    lcd_fill((LCD_W - w) / 2, 203, w, 15, PANEL);
+    frame_rect((LCD_W - w) / 2, 203, w, 15, DIM);
+    centred(LCD_W / 2, 206, 1, WHITE, tip);
   }
+  for (int i = 0; i < 5; i++) if (play_keys()[i]) key_box(i, 225, 38, 13, play_keys()[i]); // small: the level goes on below
 }
 
 // ---- Effects of what the rules report ----
@@ -1096,7 +1104,7 @@ static void show_leds(float dt) {
 // ---- Input: tilt and buttons become what the rules take ----
 
 static float angle_x, angle_y, neutral_x, neutral_y; // degrees; what the badge is held at, and what counts as level
-static bool dpad, auto_zero, no_imu;
+static bool auto_zero;
 static uint32_t last_ms;
 static int owed, menu_held; // thousandths of a step; ms
 static bool menu_used;
@@ -1244,8 +1252,8 @@ static void splash(void) {
   }
   centred(LCD_W / 2, 135, 1, WHITE, auto_zero ? "HOLD COMFORTABLY" : "GET READY");
   centred(LCD_W / 2, 174, 1, GREY, "PRESS ANY KEY TO START NOW");
-  if (dpad || no_imu) key_labels("HOP", "^", "_", "<", ">");
-  else key_labels("PAUSE", "HOP", 0, 0, "BRAKE");
+  const char *const *keys = play_keys();
+  key_labels(keys[0], keys[1], keys[2], keys[3], keys[4]);
   frame(); // loading took its time
   for (float t = 0; t < 1.2f;) {
     lcd_fill(100, 149, 120, 4, DIM);

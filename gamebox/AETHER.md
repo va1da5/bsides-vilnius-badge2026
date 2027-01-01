@@ -27,7 +27,8 @@ The look follows the user's storyboard (16 screens of 320x240); nine of its leve
 | MENU | pause menu, where LEFT restarts at once | click: hop; hold for 0.5 s: pause menu |
 
 Every menu shows what the five buttons do in a row at the bottom, each label right above its button (`key_labels()`); the user found a list of button names hard to follow
-and chose UP for the hop and RIGHT for the brake. The screen before a level shows the playing buttons the same way.
+and chose UP for the hop and RIGHT for the brake. The screen before a level shows the playing buttons the same way, and while playing they stay visible as
+smaller boxes over the lowest 15 px (`play_keys()`, `key_box()`; the user's wish, as in Patch Night). The level's tip appears above them.
 
 The pause menu has resume, restart, recalibrate tilt, exit to map (Endless: to title) and exit game, which goes straight to the badge's menu. The title's MENU button leaves too.
 
