@@ -52,6 +52,8 @@ shows the compiler's errors instead if there are any. http://localhost:8000/#bun
 - Sending pixels takes as long as on the badge, but the CPU is much faster: a game that computes a lot can be smooth here and slow on the badge.
 - It does not emulate the chip: `badge.c` (pins, clocks, sensors, flash) is replaced by `web/web.c`, so test changes to it on the badge.
 
+How this works, its limits and how to add sensors: [WEB.md](WEB.md).
+
 ### On a phone
 
     make web-phone
