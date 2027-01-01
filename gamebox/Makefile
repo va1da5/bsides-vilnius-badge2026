@@ -12,7 +12,7 @@ HAL := Drivers/hal
 DEV := Drivers/device
 CMSIS := Drivers/core/CMSIS/Core/Include
 
-SRC := main.c badge.c lcd.c maze.c bunny.c blackjack.c moon.c hover.c owlwell.c room.c pause.c save.c selftest.c ui.c \
+SRC := main.c badge.c lcd.c maze.c bunny.c blackjack.c moon.c hover.c owlwell.c aether.c room.c pause.c save.c selftest.c ui.c \
   $(addprefix ../Core/Src/,gpio.c gpdma.c icache.c spi.c i2c.c environ.c segment.c imu.c led.c stm32h5xx_hal_msp.c system_stm32h5xx.c) \
   $(addprefix $(HAL)/Src/stm32h5xx_hal,.c _adc.c _adc_ex.c _cortex.c _dma.c _dma_ex.c _flash.c _flash_ex.c _gpio.c _i2c.c _i2c_ex.c _icache.c _pwr.c _pwr_ex.c _rcc.c _rcc_ex.c _spi.c _spi_ex.c)
 ASM := $(DEV)/Source/Templates/gcc/startup_stm32h563xx.s
@@ -54,7 +54,7 @@ $(CMSIS):
 	git clone --depth 1 https://github.com/STMicroelectronics/cmsis-core Drivers/core
 
 check: | build
-	cc -std=gnu11 -O2 -Wall -Wextra -g -Itest -I../Core/Inc test/test_games.c test/test_bunny.c test/test_blackjack.c test/test_moon.c test/test_hover.c test/test_owlwell.c test/test_room.c test/panel.c pause.c save.c selftest.c lcd.c ui.c -o build/test_games -lm
+	cc -std=gnu11 -O2 -Wall -Wextra -g -Itest -I../Core/Inc test/test_games.c test/test_bunny.c test/test_blackjack.c test/test_moon.c test/test_hover.c test/test_owlwell.c test/test_aether.c test/test_room.c test/panel.c pause.c save.c selftest.c lcd.c ui.c -o build/test_games -lm
 	build/test_games
 
 # The browser build: web/web.c replaces badge.c, everything else is the firmware's code. char is unsigned, as on ARM.

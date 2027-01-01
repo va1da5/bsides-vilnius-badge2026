@@ -17,6 +17,7 @@ void test_blackjack(void); // in test_blackjack.c
 void test_moon(void);  // in test_moon.c
 void test_hover(void); // in test_hover.c
 void test_owlwell(void); // in test_owlwell.c
+void test_aether(void); // in test_aether.c
 void test_room(void);  // in test_room.c
 
 void save(const char *path) {
@@ -450,6 +451,7 @@ int main(void) {
   test_moon();
   test_hover();
   test_owlwell();
+  test_aether();
   test_room();
   test_shaking();
   test_mazes();

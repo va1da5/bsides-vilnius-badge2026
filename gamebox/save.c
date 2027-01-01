@@ -11,6 +11,7 @@ static const uint32_t magics[SAVE_HOVER] = { // "BUNY", "MAZE", "CHIP", "CTOP", 
 };
 
 static uint32_t magic(save_t what) {
+  if (what >= SAVE_ORB) return 0x0042524F + ((uint32_t)(what - SAVE_ORB + 1) << 24); // "ORB" and a number from 1
   if (what >= SAVE_OWL) return 0x004C574F + ((uint32_t)(what - SAVE_OWL + 1) << 24); // "OWL" and a number from 1
   return what < SAVE_HOVER ? magics[what] : 0x41525648 + ((uint32_t)(what - SAVE_HOVER) << 24); // "HVRA" to "HVRU"
 }

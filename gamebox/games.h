@@ -8,6 +8,7 @@ void blackjack_run(void);
 void moon_run(void);
 void hover_run(void);
 void owlwell_run(void);
+void aether_run(void);
 void room_run(void);
 void selftest_run(void);
 
@@ -17,7 +18,9 @@ typedef enum {
   SAVE_HOVER, SAVE_HOVER_CUP = SAVE_HOVER + 6 * 3, // Hover Havoc: per track and vehicle, then the Grand Prix per vehicle
   SAVE_OWL = SAVE_HOVER_CUP + 3, SAVE_OWL_RUN, SAVE_OWL_SETTINGS, // Owlwell: levels cleared, the run, unused (it keeps later records in place),
   SAVE_OWL_TOP, SAVE_OWL_BEST = SAVE_OWL_TOP + 2 * 4, // the four best runs of both modes, then a best score per level
-  SAVE_COUNT = SAVE_OWL_BEST + 24
+  SAVE_ORB = SAVE_OWL_BEST + 24, // Aether Orb: best time and stars per level, then the most rooms in Endless and the settings
+  SAVE_ORB_ROOMS = SAVE_ORB + 24, SAVE_ORB_SETTINGS,
+  SAVE_COUNT
 } save_t;
 int save_load(save_t what); // 0 if none was saved
 bool save_store(save_t what, int value);

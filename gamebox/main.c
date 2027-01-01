@@ -201,6 +201,25 @@ static void owl_icon(int x, int y) { // the title's sun wheel
   lcd_fill(x + 19, y + 32, 9, 1, brass);
 }
 
+static void aether_icon(int x, int y) {
+  lcd_fill(x, y, 46, 46, RGB(34, 42, 56));
+  for (int i = 11; i < 46; i += 12) {
+    lcd_fill(x + i, y, 1, 46, RGB(25, 32, 43));
+    lcd_fill(x, y + i, 46, 1, RGB(25, 32, 43));
+  }
+  lcd_fill(x + 24, y + 30, 22, 16, RGB(11, 14, 20)); // the void, and a wall with its face
+  lcd_fill(x + 24, y + 30, 22, 1, RGB(75, 91, 115));
+  lcd_fill(x, y, 46, 7, RGB(75, 91, 115));
+  lcd_fill(x, y, 46, 1, RGB(112, 133, 163));
+  lcd_fill(x, y + 7, 46, 4, RGB(28, 34, 46));
+  for (int i = 0; i < 5; i++) dot(x + 6 + i * 3, y + 39 - i * 3, 1 + i, mix(RGB(34, 42, 56), RGB(0, 240, 255), 4 + i * 4)); // trail
+  dot(x + 26, y + 25, 9, RGB(8, 12, 18));
+  dot(x + 24, y + 22, 9, RGB(0, 70, 80));
+  dot(x + 24, y + 22, 8, RGB(0, 240, 255));
+  dot(x + 23, y + 20, 5, RGB(115, 247, 255));
+  dot(x + 22, y + 18, 2, WHITE);
+}
+
 static void room_icon(int x, int y) {
   lcd_fill(x, y, 46, 46, RGB(74, 46, 48));
   for (int i = 0; i < 3; i++) lcd_fill(x + 12 + i * 7 + i % 2, y + 6 + i % 2 * 3, 2, 8, RGB(214, 178, 156)); // steam
@@ -225,6 +244,7 @@ static const struct {
 } games[] = {
   {"BUNNY RUN", "Hop far, beware of cars", bunny_icon, bunny_run},
   {"OWLWELL", "Burst the rolling seeds", owl_icon, owlwell_run},
+  {"AETHER ORB", "Tilt, hop, brake, escape", aether_icon, aether_run},
   {"BLACKJACK", "Beat the masked jester", blackjack_icon, blackjack_run},
   {"HOVER HAVOC", "Race across alien worlds", hover_icon, hover_run},
   {"MOON CAVE", "Two thrusters, no brakes", moon_icon, moon_run},

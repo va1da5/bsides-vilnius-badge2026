@@ -3,7 +3,7 @@
 > **Disclaimer**: This was mostly made with Claude Code.
 
 Bare-metal firmware for the BSides Vilnius 2026 badge: a welcome animation, a game menu, Tilt Maze, Bunny Run, Blackjack,
-Moon Cave, Hover Havoc, Owlwell, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
+Moon Cave, Hover Havoc, Owlwell, Aether Orb, Cosy Room (temperature and humidity) and a hardware self test. No CubeMX, ThreadX or LVGL needed; pin, clock, SPI and DMA setup is reused from `../Core`.
 
 **Downloaded `gamebox.bin` from GitHub?** Skip the build and go to [Load it onto the badge](#load-it-onto-the-badge).
 
@@ -131,7 +131,7 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
 
 - **Menu**: UP and DOWN choose, RIGHT plays. The battery icon is a rough estimate from the voltage; a lightning bolt means charging, when it reads high.
 - **MENU in the games**: hold it and a bar fills while the game stands still. Let go in the first half (0.5 s) and the game goes on, let go in the
-  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves. Owlwell has its own pause menu instead.
+  second half to pause (any arrow continues), keep holding to the end (1 s) to leave. On title and result screens a click leaves. Owlwell and Aether Orb have their own pause menus instead.
 - **Tilt Maze**: tilt to roll the ball to the rainbow target. Falling into a hole or touching a ghost sends it back to the start. Lying flat is level;
   to play at another angle, hold the badge that way and keep any arrow button pressed for a second until "ANGLE SET" appears (lasts until you leave). The level you reached is saved.
   Next time, RIGHT goes on from there and LEFT starts over; the saved level is replaced once you clear level 1. Level 2 adds a ghost, 3 a rotating ring
@@ -162,6 +162,8 @@ DFU mode lives in the chip's ROM, so a bad firmware can always be replaced this 
   its two seeds. Three or more touching seeds of a colour burst; if the seeds on both sides of a gap match, it closes and may burst again as a combo. Fill the bar,
   then clear what is left. Burst marked seeds for Rewind, Slow, Focus or Blast, hit coins, and thread gaps for extra points. MENU opens a pause menu, where LEFT restarts the level.
   24 levels, and on the map DOWN switches to Endless. Progress and scores survive power off. How it works: [OWLWELL.md](OWLWELL.md).
+- **Aether Orb**: tilt an orb through mazes over a void. UP hops, holding RIGHT brakes, MENU pauses. 24 levels with three stars each,
+  then the Endless Gauntlet. Each level starts with the badge level at the angle you hold it; the settings can fix that angle or let the arrows steer. How it works: [AETHER.md](AETHER.md).
 - **Cosy Room**: temperature and humidity with charts of the last 10 minutes, recorded while it is open. The cat, the message and the weather in the window
   follow the air: below 19 °C is chilly, above 26 °C toasty, below 30 % dry, above 60 % damp. To save battery and stay cool, the picture
   changes once a second, the sensor is read every 10 seconds, and the backlight dims 30 seconds after the last button press (any arrow
