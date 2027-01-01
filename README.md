@@ -1,4 +1,4 @@
-# BSides Vilnius badge
+# BSides Vilnius 2026 Badge
 
 > 🔥This fork builds on the original conference badge firmware, turning its awesome hardware into a platform for fun custom games! Learn more about the games firmware [here](gamebox/README.md), and check out [link](https://bsides-vilnius-badge2026.pages.dev/) to see how the games look and feel. Screenshots of all games are in the [gallery](gamebox/GALLERY.md).
 
