@@ -4,7 +4,7 @@ Tilt a metal orb through mazes hung over a void. Brake it, hop it, take the ener
 This document, the defines at the top of `aether.c` (every number) and `aether_levels.txt` (every level and Endless room, with the format explained on top) are enough to rebuild the game.
 The look follows the user's storyboard (16 screens of 320x240); nine of its levels were rebuilt tile by tile from it: First Roll, Gatekeeper, Thin Ice, Glassworks, Leap Second, Flow State, Conservation, Polarity and the title.
 
-**State:** complete, tested on the PC and in the browser build. **Not yet played on the badge**, nor tuned with people.
+**State:** complete, tested on the PC and in the browser build, and confirmed on the badge by the user (2027-01-01). Frame rates there are not measured.
 
 ## Where it differs from the brief
 
@@ -50,7 +50,7 @@ Dead zone 3 degrees, full speed at 25, and half of the difference is taken over 
 ## Progress
 
 24 levels in four sectors; clearing one opens the next. Three stars, which may come from different runs: cleared, all three cores, gold time. Gold times are the storyboard's where it shows one, otherwise in proportion.
-The automatic player needs 2 to 21 s for levels with 15 to 40 s, so gold should suit people who know the level; **change `gold` after playing on the badge.**
+The automatic player needs 2 to 21 s for levels with 15 to 40 s, so gold should suit people who know the level; change `gold` if they turn out too easy or too hard.
 
 **Endless Gauntlet**, open after sector 1: rooms of 20x10 tiles, mirrored at random, harder kinds joining every second room. The void rises at 15 px/s, 1.3 faster per room, up to 42, and is never
 more than 190 px behind. A core pushes it back by 26 px. The score is the room reached.

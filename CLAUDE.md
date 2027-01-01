@@ -2,8 +2,8 @@
 
 Goal: turn the badge into a small Game Boy style console: welcome animation, menu, several games.
 Done and confirmed on the real badge (2026-12-29): the hardware self test (LCD, LEDs, buttons, IMU).
-Splash, menu and the first game, Tilt Maze, run on the badge too.
-Bunny Run (second game, `bunny.c`, with railways, lily pads, foxes, carrots, ice, swamp, geysers, drawbridge, tractor, crocodile, police, night and wind), the scrolling menu, button reading in SysTick, saving the best score, maze ghosts, rotating rings, turnstiles, Blackjack (`blackjack.c`), Moon Cave (`moon.c`), Hover Havoc (`hover.c`), Owlwell (`owlwell.c`), Aether Orb (`aether.c`) and Cosy Room (`room.c`, temperature and humidity) and the menu's battery icon, and pausing by holding MENU (`pause.c`) are written and tested on the PC, **not yet confirmed on the badge**.
+Splash, menu and the first game, Tilt Maze, run on the badge too, and so does Aether Orb (`aether.c`, confirmed 2027-01-01).
+Bunny Run (second game, `bunny.c`, with railways, lily pads, foxes, carrots, ice, swamp, geysers, drawbridge, tractor, crocodile, police, night and wind), the scrolling menu, button reading in SysTick, saving the best score, maze ghosts, rotating rings, turnstiles, Blackjack (`blackjack.c`), Moon Cave (`moon.c`), Hover Havoc (`hover.c`), Owlwell (`owlwell.c`) and Cosy Room (`room.c`, temperature and humidity) and the menu's battery icon, and pausing by holding MENU (`pause.c`) are written and tested on the PC, **not yet confirmed on the badge**.
 
 ## Layout
 
