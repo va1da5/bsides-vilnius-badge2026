@@ -369,7 +369,7 @@ Multiply first, divide last. Bets are multiples of 10, so the result is always w
 
 `play_round()` is the director: it calls the other functions in the right order.
 
-![Diagram: A blackjack or a bust skips part of the round (one round · 2 decisions)](imgs/chart-blackjack.png.png)
+![Diagram: A blackjack or a bust skips part of the round (one round · 2 decisions)](imgs/chart-blackjack.png)
 
 - Take the bet · place_bet, pay_in
 - Deal four cards · deal, four times
