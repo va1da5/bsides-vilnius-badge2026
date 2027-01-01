@@ -29,6 +29,10 @@ add a line to `games[]` in `main.c` (the menu scrolls) and add the file to
 clicks yet). Take game time from `play_ms()`, which stands still meanwhile. Title and result screens use plain `badge_frame()`, which sends the changed tiles, waits (50 fps cap) and returns newly pressed buttons
 (collected by SysTick every 20 ms, so slow frames miss none). `rnd()` and its seed `rng` are shared from `maze.c`.
 
+The badge's buttons carry no names. So every screen, also during play, must show what each button does in a label right above that button, and no text on screen
+may name a button: write "HOLD BRAKE", not "HOLD RIGHT". Leave out buttons that do nothing, and change the labels when a setting changes the controls. Use `button_hints()` (`games.h`), or the game's
+own style as in `key_box()` of `patch.c` and `aether.c`. The names MENU, UP, DOWN, LEFT and RIGHT are only for code and documents.
+
 Create a game design document that tracks its specifications, mechanics, and any other relevant information required in case the game needs to be recreated from it.
 
 Add the game to `gamebox/GALLERY.md`, at its place in the menu: a short description and three screenshots that show play, not only menus. Save them in the game's test
